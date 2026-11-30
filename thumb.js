@@ -4,7 +4,7 @@ const INK='#1a1020';
 const hex2=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255];};
 const mix=(a,b,t)=>{const A=hex2(a),B=hex2(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
 const shade=(h,k)=>k<0?mix(h,'#000000',-k):mix(h,'#ffffff',k);
-const lineOf=sk=>mix(sk,'#6b2208',.55);                 // warm brown outline, like ink on paper
+const lineOf=sk=>mix(sk,'#7a2406',.6);                 // warm brown outline, like ink on paper
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);}
 const FONT="'Arial Rounded MT Bold','Nunito','Baloo 2',ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
@@ -74,7 +74,7 @@ const bez3=(p0,p1,p2,p3,u)=>{const v=1-u;return[v*v*v*p0[0]+3*v*v*u*p1[0]+3*v*u*
 // runs down into the clasp in the middle, where the other hand's fingers curl over it.
 function thumbDims(L){return{P:L*.3,D:L*.36,TW:L*.55};}
 function handFill(c,sk,y0){const g=c.createLinearGradient(0,y0,0,H);g.addColorStop(0,shade(sk,.05));g.addColorStop(1,shade(sk,-.14));return g;}
-function thumbSpine(L,th){const{P,D}=thumbDims(L),sq=th.sq||1,s=th.s;
+function thumbSpine(L,th){const{P:P0,D:D0}=thumbDims(L),P=P0*(th.sp||1),D=D0*(th.sd||1),sq=th.sq||1,s=th.s;
   const B=[th.x-s*L*.1,th.y+L*.42],K=[th.x,th.y],J=[th.x+s*Math.sin(th.a1)*P*sq,th.y-Math.cos(th.a1)*P*sq],a=th.a1+th.a2,T=[J[0]+s*Math.sin(a)*D*sq,J[1]-Math.cos(a)*D*sq];
   const sp=[];for(let i=0;i<=6;i++)sp.push([lerp(B[0],K[0],i/6),lerp(B[1],K[1],i/6)]);
   const ctl=[J[0]*1.6-(K[0]+T[0])*.3,J[1]*1.6-(K[1]+T[1])*.3];for(let i=1;i<=20;i++)sp.push(bez(K,ctl,T,i/20));return{sp,J,T,a};}
@@ -87,7 +87,7 @@ function handPath(c,o){const{L,s,hx,py,cx}=o;c.beginPath();
   c.lineTo(cx+s*L*.16,H+L);c.closePath();}
 // o: {L,s,hx (hand), px,py (thumb root), cx (middle of the clasp), look, a1,a2,sq,expr,blink,hurt}
 function drawHandGroup(c,o,t){const L=o.L,{TW}=thumbDims(L),lk=o.look,sk=(ITEM[lk.skin]||ITEM.skin_peach),col=sk.c,ln=lineOf(col),ol=Math.max(2.5,L*.022),wide=1/Math.sqrt(o.sq||1);
-  const th={x:o.px,y:o.py,s:o.s,a1:o.a1,a2:o.a2,sq:o.sq||1};const{sp}=thumbSpine(L,th),n=sp.length,wid=thumbWid(TW,n,wide),cap=TW*.5*wide;
+  const th={x:o.px,y:o.py,s:o.s,a1:o.a1,a2:o.a2,sq:o.sq||1,sp:o.sp||1,sd:o.sd||1};const{sp}=thumbSpine(L,th),n=sp.length,wid=thumbWid(TW,n,wide),cap=TW*.5*wide;
   const fill=handFill(c,col,o.py-L*.3);c.save();c.lineJoin='round';c.lineCap='round';
   // outline both shapes, then fill both: the inner outlines disappear and hand + thumb read as one
   c.strokeStyle=ln;c.lineWidth=ol*2;if(!o.noHand){handPath(c,o);c.stroke();}tubePath(c,sp,wid);c.stroke();
@@ -111,13 +111,20 @@ function drawHandGroup(c,o,t){const L=o.L,{TW}=thumbDims(L),lk=o.look,sk=(ITEM[l
   c.strokeStyle=ln;c.lineWidth=ol;c.save();c.beginPath();c.rect(-W,-H,W*3,o.py-L*.12+H);c.clip();tubePath(c,sp,wid);c.stroke();c.restore();
   c.save();c.translate(tip[0],tip[1]);c.rotate(ang);c.scale(o.s,1);c.translate(0,-cap);drawHat(c,L,TW*wide,lk.hat,t);c.restore();
   c.restore();return{tip,ang};}
-// the right hand's fingers curled over the left hand, in the middle at the bottom
+// the other hand's index finger wrapped over the clasp, its tip curled back in (like their spiral)
 function drawCurl(c,L,cx,py,sk,s){const ol=Math.max(2.5,L*.022),ln=lineOf(sk);
-  const p0=[cx-s*L*.5,H+L*.2],p1=[cx-s*L*.42,py+L*.24],p2=[cx+s*L*.5,py+L*.12],p3=[cx+s*L*.44,py+L*.52];const sp=[];for(let i=0;i<=26;i++)sp.push(bez3(p0,p1,p2,p3,i/26));
-  const wid=u=>L*(.4-.08*u);c.save();c.lineJoin='round';c.lineCap='round';tubePath(c,sp,wid);c.strokeStyle=ln;c.lineWidth=ol*2;c.stroke();c.fillStyle=handFill(c,sk,py);c.fill();
-  // the fingertip curling in (a spiral), and the fold lines
-  c.strokeStyle=ln;c.lineWidth=ol;const ex=cx+s*L*.3,ey=py+L*.46;c.beginPath();for(let i=0;i<=40;i++){const a=PI*.2+i/40*PI*2.1,r=L*.2*(1-i/40*.7);const x=ex+s*Math.cos(a)*r,y=ey+Math.sin(a)*r*.8;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
-  c.strokeStyle=mix(ln,sk,.35);c.lineWidth=ol*.8;c.beginPath();c.moveTo(cx-s*L*.28,py+L*.36);c.quadraticCurveTo(cx-s*L*.1,py+L*.26,cx+s*L*.05,py+L*.3);c.stroke();c.restore();}
+  const P=(x,y)=>[cx+s*x*L,py+y*L];
+  const segs=[[P(-.5,1.2),P(-.46,.5),P(-.3,.24),P(0,.22)],[P(0,.22),P(.34,.2),P(.5,.34),P(.44,.56)],[P(.44,.56),P(.4,.7),P(.2,.72),P(.17,.6)]];
+  const sp=[];segs.forEach((g,j)=>{for(let i=j?1:0;i<=14;i++)sp.push(bez3(g[0],g[1],g[2],g[3],i/14));});
+  const n=sp.length,wid=u=>L*(u<.7?.36:lerp(.36,.22,(u-.7)/.3));
+  c.save();c.lineJoin='round';c.lineCap='round';tubePath(c,sp,wid);c.strokeStyle=ln;c.lineWidth=ol*2;c.stroke();c.fillStyle=handFill(c,sk,py);c.fill();
+  // shade inside the loop, rim light on top
+  c.save();tubePath(c,sp,wid);c.clip();c.lineWidth=L*.12;c.strokeStyle='rgba(150,55,15,.13)';c.beginPath();sp.slice(8).forEach((p,i)=>{const q=[cx+s*L*.18,py+L*.46];const x=lerp(p[0],q[0],.28),y=lerp(p[1],q[1],.28);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
+  c.lineWidth=L*.05;c.strokeStyle='rgba(255,255,255,.22)';c.beginPath();sp.slice(4,24).forEach((p,i)=>{i?c.lineTo(p[0],p[1]-L*.1):c.moveTo(p[0],p[1]-L*.1);});c.stroke();c.restore();
+  // the inner edge of the curl: a spiral line, and the knuckle folds
+  c.strokeStyle=ln;c.lineWidth=ol;const e=P(.2,.47);c.beginPath();for(let i=0;i<=36;i++){const a=-PI*.15+i/36*PI*1.75,r=L*(.15-.1*i/36);const x=e[0]+s*Math.cos(a)*r,y=e[1]+Math.sin(a)*r*.85;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
+  c.strokeStyle=mix(ln,sk,.3);c.lineWidth=ol*.85;[[-.14,.24,-.05,.4],[.24,.3,.34,.44]].forEach(([x0,y0,x1,y1])=>{const a=P(x0,y0),b=P(x1,y1);c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo((a[0]+b[0])/2+s*L*.05,(a[1]+b[1])/2,b[0],b[1]);c.stroke();});
+  c.restore();}
 // back-compat: a single thumb with a little hand under it
 function drawThumb(c,L,th,t){return drawHandGroup(c,{L,s:th.s,hx:th.x,px:th.x,py:th.y,cx:th.x+th.s*L*1.4,look:th.look,a1:th.a1,a2:th.a2,sq:th.sq,expr:th.expr,blink:th.blink,hurt:th.hurt,noHand:true},t);}
 

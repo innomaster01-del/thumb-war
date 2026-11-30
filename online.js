@@ -77,7 +77,7 @@ function begin(){const ar=pick(Object.keys(ARENAS));ON.inGame=true;ON.rematch=[f
   clearInterval(ON.snapT);ON.snapT=setInterval(()=>{if(G.online&&G.phase!=='idle')send({k:'s',s:pack()});},SNAP_MS);}
 window.netEmit=e=>{if(G.online&&ON.role==='host'&&ON.open)send({k:'ev',e});};
 const r3=x=>Math.round(x*1000)/1000;
-function pack(){return{ph:G.phase,e:Math.round(G.t-G.pt),r:G.round,w:G.wins,th:G.th.map(T=>[r3(T.a1),r3(T.a2),r3(T.sq),T.st,T.expr,Math.round(T.hp),T.blink?1:0,r3(T.hurt),r3(T.lunge||0)]),
+function pack(){return{ph:G.phase,e:Math.round(G.t-G.pt),r:G.round,w:G.wins,th:G.th.map(T=>[r3(T.a1),r3(T.a2),r3(T.sq),T.st,T.expr,Math.round(T.hp),T.blink?1:0,r3(T.hurt),r3(T.lunge||0),r3(T.sp||1),r3(T.sd||1)]),
   pin:G.pin?{by:G.pin.by,vic:G.pin.vic,e:Math.round(G.t-G.pin.t0),esc:G.pin.esc}:null};}
 
 // ---------- guest: draw what the host sends ----------
@@ -88,7 +88,7 @@ function snap(s){S=s;if(G.phase!==s.ph){G.phase=s.ph;}G.pt=G.t-s.e;G.round=s.r;G
   G.th.forEach((T,i)=>{const d=s.th[i];if(d[5]<T.hp){T.heartPop=G.t;}T.hp=d[5];T.st=d[3];T.expr=d[4];T.blink=!!d[6];T.hurt=Math.max(T.hurt,d[7]);T._n=d;});}
 window.guestStep=dt=>{if(!S)return;const k=1-Math.pow(.0005,dt/1000*1.8);
   G.th.forEach((T,i)=>{const d=T._n;if(!d)return;let a1=d[0];if(i===1&&T.st==='ready'&&G.phase==='fight')a1=lerp(d[0],T.tgt,.6);
-    T.a1=lerp(T.a1,a1,k*1.4>1?1:Math.min(1,k*1.4));T.a2=lerp(T.a2,d[1],Math.min(1,k*1.4));T.sq=lerp(T.sq,d[2],Math.min(1,k*1.4));T.lunge=lerp(T.lunge||0,d[8]||0,Math.min(1,k*1.4));T.hurt=Math.max(0,T.hurt-dt/260);});};
+    T.a1=lerp(T.a1,a1,k*1.4>1?1:Math.min(1,k*1.4));T.a2=lerp(T.a2,d[1],Math.min(1,k*1.4));T.sq=lerp(T.sq,d[2],Math.min(1,k*1.4));T.lunge=lerp(T.lunge||0,d[8]||0,Math.min(1,k*1.4));T.sp=lerp(T.sp||1,d[9]||1,Math.min(1,k*1.4));T.sd=lerp(T.sd||1,d[10]||1,Math.min(1,k*1.4));T.hurt=Math.max(0,T.hurt-dt/260);});};
 
 // ---------- end, rematch, leaving ----------
 function netUI(on){$('netBar').classList.toggle('hide',!on);if(!on)$('chat').classList.add('hide');}

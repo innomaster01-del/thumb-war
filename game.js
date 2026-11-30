@@ -1,7 +1,7 @@
 // ===== the match: two thumbs, slams, bonks, pins, clashes, rounds, the computer opponent =====
 'use strict';
 const T_WIND=105,T_DOWN=105,T_HOLD=70,T_REC_MISS=440,T_REC_HIT=230,T_HURT=420,T_STUN=480,T_CD=110;
-const LEAN_IN=.85,LEAN_OUT=-.95,SLAM_A=1.3,HP=100,PIN_STEP=650,PIN_NEED=7,BONK=20,PIN_DMG=48;
+const LEAN_IN=.85,LEAN_OUT=-.95,SLAM_A=.92,SLAM_B=1.3,SLAM_SQ=1.24,HP=100,PIN_STEP=650,PIN_NEED=7,BONK=20,PIN_DMG=48;
 const G={phase:'idle',t:0,pt:0,round:1,wins:[0,0],th:[],mode:'cpu',rival:null,arena:'sky',names:['You','CPU'],hitstop:0,shake:0,slow:1,slowT:0,zoom:1,zx:0,zy:0,pin:null,paused:false,said:null};
 let LY=layout();
 window.onResize=()=>{LY=layout();};
@@ -15,27 +15,34 @@ const VIEWFLIP=()=>!!G.netGuest;                       // the online guest sees 
 const vSide=i=>VIEWFLIP()?1-i:i;
 const LUNGE=.68;
 function pts(T,view){const L=LY.L,{P,D,TW}=thumbDims(L),side=view?vSide(T.i):T.i,s=side===0?1:-1,px=LY.px[side]+s*(T.lunge||0)*LUNGE*L,py=LY.py;
-  const d1x=s*Math.sin(T.a1),d1y=-Math.cos(T.a1),jx=px+d1x*P*T.sq,jy=py+d1y*P*T.sq,a=T.a1+T.a2,d2x=s*Math.sin(a),d2y=-Math.cos(a);
-  const tl=D*T.sq-TW*.5,tx=jx+d2x*tl,ty=jy+d2y*tl;
-  return{px,py,jx,jy,tx,ty,topx:jx+d2x*D*T.sq,topy:jy+d2y*D*T.sq,s,bx:px+d1x*P*.7,by:py+d1y*P*.7};}
+  const pl=P*T.sq*(T.sp||1),dl=D*T.sq*(T.sd||1),d1x=s*Math.sin(T.a1),d1y=-Math.cos(T.a1),jx=px+d1x*pl,jy=py+d1y*pl,a=T.a1+T.a2,d2x=s*Math.sin(a),d2y=-Math.cos(a);
+  const tl=dl-TW*.5,tx=jx+d2x*tl,ty=jy+d2y*tl;
+  return{px,py,jx,jy,tx,ty,topx:jx+d2x*dl,topy:jy+d2y*dl,s,bx:px+d1x*P*.7,by:py+d1y*P*.7};}
 function segDist(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,u=l?clamp(((x-ax)*dx+(y-ay)*dy)/l,0,1):0;return Math.hypot(x-(ax+dx*u),y-(ay+dy*u));}
-// distance from the attacker's slamming tip to the exposed part of the victim's thumb
-const slamA=a0=>SLAM_A;
-// would a slam from here touch the victim anywhere along its arc?
-function contact(att,vic,pose){if(pose){const a0=att.a1,a20=att.a2,sq0=att.sq,lg0=att.lunge||0;let m=1e9;for(let k=0;k<=1.001;k+=.2){att.a1=lerp(a0-.38,SLAM_A,k);att.a2=lerp(-.28,.5,k);att.sq=1+.1*clamp(a0,0,1);att.lunge=k;m=Math.min(m,contact(att,vic,false));}att.a1=a0;att.a2=a20;att.sq=sq0;att.lunge=lg0;return m;}
-  const save={a1:att.a1,a2:att.a2,sq:att.sq};
-  const A=pts(att),V=pts(vic);Object.assign(att,save);const ext=(att.reach-1)*LY.L*A.s;let m=1e9;
-  // the whole pad of the slamming tip counts, not just its end
-  for(let k=.35;k<=1.001;k+=.13){const x=lerp(A.jx,A.tx,k)+ext*k,y=lerp(A.jy,A.ty,k);m=Math.min(m,segDist(x,y,V.bx,V.by,V.jx,V.jy),segDist(x,y,V.jx,V.jy,V.tx,V.ty));}
-  return m;}
-const HIT_R=()=>LY.L*.27;
+// ---- the slam: the thumb rears back, then arches over and brings its head DOWN onto the rival's head ----
+// It aims where the rival's head is when the slam starts, so leaning away at the right moment makes it miss.
+function rootAt(T,lg){const L=LY.L,s=T.i===0?1:-1;return[LY.px[T.i]+s*lg*LUNGE*L,LY.py];}
+function reachOf(T){const{P,D}=thumbDims(LY.L);return(P+D)*1.2*(1+.25*clamp(T.windA!=null?T.windA:T.a1,0,1))*(T.reach||1);}
+function aimAt(V){const p=pts(V);return[p.tx,p.ty-thumbDims(LY.L).TW*.42];}
+// two-link pose whose tip centre lands on `aim`, coming from above
+function ikPose(T,aim){const L=LY.L,{P,D,TW}=thumbDims(L),s=T.i===0?1:-1,K=rootAt(T,1),sq=1.05;
+  let dx=(aim[0]-K[0])*s,dy=aim[1]-K[1];const dist=Math.hypot(dx,dy),R=reachOf(T);if(dist>R){dx*=R/dist;dy*=R/dist;}
+  // the knuckle rides high and a little behind the target, so the head comes down on it
+  const jx=dx-L*.16,jy=dy-L*.34,a1=Math.atan2(jx,-jy),pl=Math.hypot(jx,jy),ex=dx-jx,ey=dy-jy,a=Math.atan2(ex,-ey),dl=Math.hypot(ex,ey)+TW*.5;
+  return{a1,a2:a-a1,sp:clamp(pl/(P*sq),.8,2.6),sd:clamp(dl/(D*sq),.8,1.5),sq,miss:dist>R};}
+// would a slam from here reach the victim? (0 = yes; otherwise how far short)
+function contact(att,vic,pose){if(pose){const K=rootAt(att,1),h=aimAt(vic);return Math.max(0,Math.hypot(h[0]-K[0],h[1]-K[1])-reachOf(att));}
+  const A=pts(att),V=pts(vic);let m=1e9;
+  for(let k=.35;k<=1.001;k+=.13){const x=lerp(A.jx,A.tx,k),y=lerp(A.jy,A.ty,k);m=Math.min(m,segDist(x,y,V.bx,V.by,V.jx,V.jy),segDist(x,y,V.jx,V.jy,V.tx,V.ty));}
+  const tipD=Math.hypot(A.tx-V.tx,A.ty-V.ty);return Math.min(m,tipD);}
+const HIT_R=()=>LY.L*.2;
 
 // ---------- match flow ----------
 function startMatch(opts){Object.assign(G,{mode:opts.mode,rival:opts.rival||null,arena:opts.arena||'sky',names:opts.names||[PROF.name||'You','CPU'],round:1,wins:[0,0],
   paused:false,over:false,online:!!opts.online,netGuest:!!opts.netGuest,stats:{bonks:0,pins:0,taken:0}});
   const ai=opts.ai||null;G.th=[mkThumb(0,opts.looks[0],null),mkThumb(1,opts.looks[1],opts.online?null:ai)];
   FX.length=0;show('play');startRound();}
-function startRound(){G.th.forEach(T=>Object.assign(T,{hp:HP,hpLag:HP,st:'ready',stT:0,a1:.1,a2:.08,sq:1,tgt:.1,hold:false,expr:'idle',hurt:0,cd:0,combo:0}));
+function startRound(){G.th.forEach(T=>Object.assign(T,{hp:HP,hpLag:HP,sp:1,sd:1,lunge:0,st:'ready',stT:0,a1:.1,a2:.08,sq:1,tgt:.1,hold:false,expr:'idle',hurt:0,cd:0,combo:0}));
   G.pin=null;G.slow=1;G.zoom=1;G.zoomK=1;if(G.round>1)FX.length=0;setPhase('intro');
   if(!G.netGuest)emit({k:'rstart',i:0,r:G.round,fin:G.wins[0]===1&&G.wins[1]===1?1:0});
   if(G.rival&&G.round===1&&!G.online)G.said={txt:G.rival.lines[0],t:G.t};}
@@ -75,34 +82,35 @@ function fx(e){const T=G.th[e.i],O=G.th[1-e.i];if(!T)return;const P=T&&pts(T,tru
 const spring=(x,v,to,k,d,dt)=>{const a=(to-x)*k-v*d;v+=a*dt;x+=v*dt;return[x,v];};
 function stepThumb(T,O,dt){T.stT+=dt;T.cd=Math.max(0,T.cd-dt);T.hurt=Math.max(0,T.hurt-dt/260);T.exprT+=dt;
   T.blinkT-=dt;if(T.blinkT<0){T.blink=!T.blink;T.blinkT=T.blink?110:rnd(1800,4200);}
-  let ta1=T.a1,ta2=.08,tsq=1,k=.00055,dmp=.045;const u=T.stT;
+  let ta1=T.a1,ta2=.08,tsq=1,tsp=1,tsd=1,k=.00055,dmp=.045;const u=T.stT;
   switch(T.st){
   case'ready':{if(!T.hold&&!T.ai&&!(G.online&&T.i===1))T.tgt=lerp(T.tgt,.12,1-Math.pow(.9985,dt));
     ta1=T.tgt-.06+Math.sin(G.t*.0042+T.i*2)*.05;ta2=.3+Math.sin(G.t*.006+T.i)*.05;tsq=1+Math.sin(G.t*.008+T.i*3)*.02;
     if(T.expr!=='idle'&&T.exprT>(T.expr==='smug'?900:500))T.expr='idle';
     if(O.st==='wind'&&contact(O,T,true)<HIT_R()*1.4)T.expr='scared';break;}
   case'wind':ta1=T.windA-.38;ta2=-.28;tsq=1.1;k=.0018;
-    if(u>=T_WIND){if(T.feint){T.feint=false;setSt(T,'ready');T.cd=0;if(T.ai)T.aiS.after=G.t+rnd(90,170);break;}setSt(T,'down');}break;
-  case'down':{const e=clamp(u/T_DOWN,0,1);T.a1=lerp(T.windA-.38,slamA(T.windA),e*e);T.a2=lerp(-.28,.5,e);T.sq=lerp(1.1,1+.1*clamp(T.windA,0,1),e);ta1=T.a1;ta2=T.a2;tsq=T.sq;
-    if(u>=T_DOWN||(e>.15&&contact(T,O,false)<HIT_R())){T.impT=G.t;impact(T,O);}return;}
-  case'hold':ta1=T.hitA;ta2=.5;tsq=T.hitSq||1;k=.003;if(u>=T_HOLD){setSt(T,'rec');}break;
-  case'rec':{const dur=T.miss?T_REC_MISS:T_REC_HIT,e=u/dur;ta1=e<.6?T.hitA:lerp(T.hitA,T.tgt,(e-.6)/.4);ta2=e<.6?.5:.15;k=.0012;
+    if(u>=T_WIND){if(T.feint){T.feint=false;setSt(T,'ready');T.cd=0;if(T.ai)T.aiS.after=G.t+rnd(90,170);break;}T.w0={a1:T.a1,a2:T.a2,sq:T.sq};T.ik=ikPose(T,aimAt(O));setSt(T,'down');}break;
+  case'down':{const e=clamp(u/T_DOWN,0,1),f=1-Math.pow(1-e,2),w=T.w0,q=T.ik;T.a1=lerp(w.a1,q.a1,f);T.a2=lerp(w.a2,q.a2,f);T.sq=lerp(w.sq,q.sq,f);T.sp=lerp(1,q.sp,f);T.sd=lerp(1,q.sd,f);T.lunge=e;
+    if(u>=T_DOWN||(e>.45&&contact(T,O,false)<HIT_R())){T.impT=G.t;impact(T,O);}return;}
+  case'hold':ta1=T.hitA;ta2=T.hitB;tsq=T.hitSq||1;tsp=T.ik.sp;tsd=T.ik.sd;k=.003;if(u>=T_HOLD){setSt(T,'rec');}break;
+  case'rec':{const dur=T.miss?T_REC_MISS:T_REC_HIT,e=u/dur;ta1=e<.6?T.hitA:lerp(T.hitA,T.tgt,(e-.6)/.4);ta2=e<.6?T.hitB:lerp(T.hitB,.3,(e-.6)/.4);tsq=e<.6?(T.hitSq||1):1;if(e<.6){tsp=T.ik.sp;tsd=T.ik.sd;}k=.0012;
     if(T.miss&&e<.65)T.expr='scared';if(u>=dur){setSt(T,'ready');T.cd=T_CD;}break;}
+  case'clinch':ta1=T.a1+Math.sin(G.t*.06)*.01;ta2=T.a2;tsq=T.sq;tsp=T.sp;tsd=T.sd;k=.003;T.expr='angry';if(u>=280){setSt(T,'stun');T.a1v=-.004;}break;
   case'hurt':ta1=-.7;ta2=-.2;tsq=.9;k=.0012;T.expr='hurt';if(u>=T_HURT){setSt(T,'ready');T.expr='idle';T.tgt=Math.min(T.tgt,0);}break;
   case'stun':ta1=-.55;ta2=-.35;tsq=1.08;k=.0011;T.expr='hurt';if(u>=T_STUN){setSt(T,'ready');T.expr='idle';}break;
-  case'pinning':ta1=SLAM_A+.04+Math.sin(G.t*.05)*.02;ta2=.62;tsq=.9;k=.003;T.expr='angry';break;
-  case'pinned':ta1=SLAM_A-.08;ta2=.25+Math.sin(G.t*.045)*.06;tsq=.72;k=.003;T.expr='pinned';break;
+  case'pinning':{const q=ikPose(T,aimAt(O));q.a2+=.12;ta1=q.a1+Math.sin(G.t*.05)*.03;ta2=q.a2;tsq=q.sq*.97;tsp=q.sp;tsd=q.sd;}k=.003;T.expr='angry';break;
+  case'pinned':ta1=-.12+Math.sin(G.t*.045)*.05;ta2=.85;tsq=.66;k=.003;T.expr='pinned';break;
   case'ko':ta1=-.28+Math.sin(G.t*.003)*.12;ta2=1.05;tsq=.88;k=.0008;T.expr='dizzy';break;
   case'win':ta1=Math.sin(G.t*.012)*.45;ta2=Math.sin(G.t*.012+1)*.25;tsq=1+Math.abs(Math.sin(G.t*.012))*.08;k=.002;T.expr='win';break;
   case'intro':{const e=G.t-G.pt;let tl=.05;if(G.round===1){BEATS.forEach((b,n)=>{if(e>b)tl=n%2?-.28:.3;});if(e>2050)tl=.55;if(e>3150)tl=.08;}else{tl=e<900?.5:.08;}
     ta1=tl;ta2=e>2050&&e<3150&&G.round===1?.35:.06;k=.0016;break;}}
-  const lt={wind:.2,down:1,hold:1,pinning:1,rec:T.miss?1-clamp(u/T_REC_MISS,0,1):1-clamp(u/T_REC_HIT,0,1)}[T.st]||0;
+  const lt={wind:.2,down:1,hold:1,pinning:1,clinch:1,rec:T.miss?1-clamp(u/T_REC_MISS,0,1):1-clamp(u/T_REC_HIT,0,1)}[T.st]||0;
   if(T.st==='down')T.lunge=Math.max(T.lunge||0,clamp(u/T_DOWN,0,1));else T.lunge=lerp(T.lunge||0,lt,1-Math.pow(.985,dt));
-  [T.a1,T.a1v]=spring(T.a1,T.a1v,ta1,k,dmp,dt);[T.a2,T.a2v]=spring(T.a2,T.a2v,ta2,k*.9,dmp,dt);[T.sq,T.sqv]=spring(T.sq,T.sqv,tsq,.0016,.05,dt);}
+  [T.a1,T.a1v]=spring(T.a1,T.a1v,ta1,k,dmp,dt);[T.a2,T.a2v]=spring(T.a2,T.a2v,ta2,k*.9,dmp,dt);[T.sq,T.sqv]=spring(T.sq,T.sqv,tsq,.0016,.05,dt);T.sp=lerp(T.sp||1,tsp,1-Math.pow(.98,dt));T.sd=lerp(T.sd||1,tsd,1-Math.pow(.98,dt));}
 
-function impact(T,O){const d=contact(T,O,false);T.hitA=T.a1;T.hitSq=T.sq;
+function impact(T,O){const d=contact(T,O,false);T.hitA=T.a1;T.hitB=T.a2;T.hitSq=T.sq;T.ik={sp:T.sp,sd:T.sd};
   // clash: both slams land at once
-  if((O.st==='down'&&O.stT>T_DOWN-95)||(O.st==='hold'&&G.t-O.impT<95)){setSt(T,'stun');setSt(O,'stun');T.a1v=-.004;O.a1v=-.004;emit({k:'clash',i:T.i});return;}
+  if((O.st==='down'&&O.stT>T_DOWN-95)||(O.st==='hold'&&G.t-O.impT<95)){setSt(T,'clinch');setSt(O,'clinch');emit({k:'clash',i:T.i});return;}
   if(d<HIT_R()&&['ready','wind','hurt','stun','rec','hold'].includes(O.st)){
     if(O.st==='rec'&&O.miss){startPin(T,O);return;}
     T.combo=(G.t-T.lastBonk<1300)?T.combo+1:1;T.lastBonk=G.t;hurtThumb(O,BONK+(T.combo-1)*5);setSt(O,'hurt');O.a1v=-.006;O.sqv=-.004;setSt(T,'hold');T.miss=false;T.expr='smug';T.exprT=-400;
@@ -127,12 +135,12 @@ function stepAI(T,O,dt){const ai=T.ai,S=T.aiS;if(!ai||G.phase!=='fight')return;
   if(S.willDodge&&G.t>=S.dodgeAt){T.tgt=LEAN_OUT;S.willDodge=false;S.backT=G.t+rnd(350,700);}
   // punish a missed slam with a pin
   if(O.st==='rec'&&O.miss){if(S.punT<0){S.punT=G.t+ai.react*rnd(.5,.85);S.willPun=Math.random()<ai.punish;}
-    if(S.willPun&&G.t>=S.punT){T.tgt=Math.max(T.tgt,.3);if(contact(T,O,true)<HIT_R()*.95){slam(T.i);S.willPun=false;}}}else S.punT=-1;
+    if(S.willPun&&G.t>=S.punT){T.tgt=Math.max(T.tgt,.3);if(contact(T,O,true)<HIT_R()*.6){slam(T.i);S.willPun=false;}}}else S.punT=-1;
   if(T.st!=='ready')return;
   // wander, lean in and out
   if(G.t>(S.backT||0)&&G.t>S.wander){S.wander=G.t+rnd(380,1100)/(ai.wiggle||1);T.tgt=clamp(rnd(-.55,.25+ai.lean*.9),LEAN_OUT,LEAN_IN);}
   // in reach → slam, after a human-ish delay
-  const inR=contact(T,O,true)<HIT_R()*.9;S.inRange=inR?S.inRange+dt:0;
+  const inR=contact(T,O,true)<HIT_R()*.55;S.inRange=inR?S.inRange+dt:0;
   if(inR&&S.inRange>ai.react*.55&&Math.random()<ai.aggr*dt/1000*2.2){const f=ai.feint&&Math.random()<ai.feint;slam(T.i,f);S.slamN++;}
   // weaker rivals get impatient and swing at thin air — a chance for you to pin them
   else if(!inR&&T.st==='ready'&&Math.random()<Math.max(0,(ai.react-200)/400)*.9*dt/1000){slam(T.i);}
@@ -172,12 +180,12 @@ function render(now){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
   // the pin: everything else washes out
   if(G.phase==='pin'&&G.pin){const e=G.t-G.pin.t0;c.fillStyle=`rgba(255,255,255,${e<120?.8*(1-e/120):0})`;c.fillRect(0,0,W,H);}
   drawHUD(c,now);}
-const rank=T=>({pinning:3,down:2,hold:2,wind:1,rec:1}[T.st]||0);
+const rank=T=>({pinning:3,down:2,hold:2,clinch:2,wind:1,rec:1}[T.st]||0);
 // both hands: mounds, the wrapped finger, then the thumbs (the attacking one on top)
 function drawHands(c,TL,TR,now,lay){const LYs=lay||LY,L=LYs.L;
   const list=[[TL,0],[TR,1]].sort((a,b)=>rank(a[0])-rank(b[0])||b[1]-a[1]);
   list.forEach(([T,side])=>{const s=side===0?1:-1,hx=LYs.px[side],px=hx+s*(T.lunge||0)*LUNGE*L,py=LYs.py+Math.sin(now*.002+side*2)*L*.006;
-    const r=drawHandGroup(c,{L,s,hx,px,py,cx:LYs.cx,look:T.look,a1:T.a1,a2:T.a2,sq:T.sq,expr:T.expr,blink:T.blink&&T.expr!=='dizzy'&&T.expr!=='win',hurt:T.hurt},now);
+    const r=drawHandGroup(c,{L,s,hx,px,py,cx:LYs.cx,look:T.look,a1:T.a1,a2:T.a2,sq:T.sq,sp:T.sp,sd:T.sd,expr:T.expr,blink:T.blink&&T.expr!=='dizzy'&&T.expr!=='win',hurt:T.hurt},now);
     if(T.st==='ko'){const p=r.tip;for(let k=0;k<3;k++){const a=now*.004+k*TAU/3;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=2;drawStar(c,p[0]+Math.cos(a)*L*.3,p[1]-L*.32+Math.sin(a)*L*.08,L*.06,a);c.fill();c.stroke();}}});
   drawCurl(c,L,LYs.cx,LYs.py,TR.look._sk||(ITEM[TR.look.skin]||ITEM.skin_peach).c,-1);}
 
