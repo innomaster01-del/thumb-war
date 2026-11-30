@@ -1,0 +1,28 @@
+// Two separate "phones" connect over the real internet (PeerJS cloud + WebRTC) and play a match.
+const {chromium}=require('playwright');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1;};
+(async()=>{const b=await chromium.launch();
+ const mk=async(name)=>{const ctx=await b.newContext({viewport:{width:852,height:393}});const p=await ctx.newPage();p.on('pageerror',e=>console.log(name,'ERR',e.message));
+   await p.addInitScript(n=>{localStorage.setItem('thumbwar-v1',JSON.stringify({name:n,tut:true,voice:false}));},name);
+   await p.goto('http://localhost:8080/index.html');await p.waitForTimeout(1000);return p;};
+ const A=await mk('Host'),B=await mk('Guest');
+ await A.click('#bOnline');await A.click('#onHost');await A.waitForFunction(()=>document.getElementById('onCode').textContent.length===4,null,{timeout:20000});
+ const code=await A.evaluate(()=>document.getElementById('onCode').textContent);console.log('room',code);await A.waitForTimeout(2500);
+ await B.click('#bOnline');await B.click('#onJoinBtn');await B.fill('#onCodeIn',code);await B.click('#onJoinGo');
+ await A.waitForFunction(()=>G.online&&G.phase!=='idle',null,{timeout:30000}).catch(()=>{});ok(await A.evaluate(()=>G.online&&G.phase!=='idle'),'friend room: host started the match');
+ await B.waitForFunction(()=>G.netGuest&&G.phase!=='idle',null,{timeout:10000}).catch(()=>{});ok(await B.evaluate(()=>G.netGuest),'friend room: guest receives the live game');
+ await A.waitForFunction(()=>G.phase==='fight',null,{timeout:12000});await B.waitForFunction(()=>G.phase==='fight',null,{timeout:5000}).catch(()=>{});
+ ok(await B.evaluate(()=>G.phase==='fight'),'guest sees the fight start');
+ await A.evaluate(()=>{G.th[0].tgt=0;});await B.mouse.click(420,200);await A.waitForTimeout(700);
+ ok(await A.evaluate(()=>G.th[1].impSeq>0),'guest tap slams on the host');
+ await B.click('#chatBtn');await B.click('#chat button[data-i="0"]');await A.waitForTimeout(800);ok(await A.evaluate(()=>!!document.querySelector('.say.them')),'quick chat arrives');
+ console.log('rtt ms',await A.evaluate(()=>Math.round(ON.rtt)));
+ await A.evaluate(()=>{G.wins=[0,1];G.th[0].hp=0;checkKO();});
+ await B.waitForFunction(()=>!document.getElementById('result').classList.contains('hide'),null,{timeout:15000}).catch(()=>{});
+ ok(await B.evaluate(()=>PROF.online&&PROF.online.w===1),'guest gets the win and rating');
+ await A.click('#resMenu');await B.waitForTimeout(8000);ok(await B.evaluate(()=>document.getElementById('resAgain').disabled),'guest is told the host left');
+ await B.click('#resMenu');
+ await A.click('#bOnline');await A.click('#onQuick');await A.waitForTimeout(3000);await B.click('#bOnline');await B.click('#onQuick');
+ await A.waitForFunction(()=>G.online&&G.phase!=='idle',null,{timeout:30000}).catch(()=>{});
+ ok(await A.evaluate(()=>G.online)&&await B.evaluate(()=>G.online),'quick match pairs two strangers');
+ await b.close();})();

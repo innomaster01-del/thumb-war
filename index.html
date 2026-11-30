@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Thumb War — one, two, three, four, I declare a thumb war! Slam, dodge and pin your way past 12 rivals or fight friends online.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3f8fe8">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thumb War">
+<title>Thumb War</title>
+<style>
+:root{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right);--ink:#1a1020;--y:#ffd23f;--g:#62d62a;--r:#e8253f;
+  --font:'Arial Rounded MT Bold','Nunito','Baloo 2',ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#3f8fe8;color:#fff;font-family:var(--font);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hide{display:none!important}
+.scr{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;padding:calc(var(--sat) + 10px) calc(var(--sar) + 16px) calc(var(--sab) + 10px) calc(var(--sal) + 16px)}
+.scr.dimbg{background:rgba(20,12,40,.55)}
+#play{pointer-events:none}#play>*{pointer-events:auto}
+/* logo: heavy black italic letters with a white edge, red banner */
+.logo{position:relative;font:italic 900 clamp(34px,9vh,64px)/.86 var(--font);text-align:center;color:var(--ink);-webkit-text-stroke:0;text-shadow:3px 3px 0 #fff,-3px 3px 0 #fff,3px -3px 0 #fff,-3px -3px 0 #fff,0 4px 0 #fff,0 9px 0 rgba(0,0,0,.25);transform:rotate(-4deg);letter-spacing:-1px}
+.logo b{display:block;color:var(--r);font-size:1.2em}
+.logo::before{content:'';position:absolute;left:18%;right:22%;top:-14px;height:12px;background:var(--r);border-radius:3px 12px 3px 12px;transform:skewX(-20deg);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+/* buttons like an arcade menu: dark wood-brown pills, the main one black with yellow */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:330px;min-height:52px;border:3px solid rgba(255,255,255,.35);border-radius:18px;margin:6px 0;padding:8px 16px;
+  font:900 clamp(18px,5vh,26px) var(--font);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45);background:rgba(110,72,48,.88);box-shadow:0 5px 0 rgba(60,35,20,.9),0 10px 18px rgba(0,0,0,.25);position:relative;transition:transform .07s,box-shadow .07s;letter-spacing:.5px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(60,35,20,.9)}
+.btn.main{background:#16121c;color:var(--y);border-color:var(--y);box-shadow:0 5px 0 #000,0 0 0 3px rgba(0,0,0,.35),0 10px 18px rgba(0,0,0,.3)}
+.btn.go{background:linear-gradient(#7fe34a,#3fae1f);border-color:#fff;box-shadow:0 5px 0 #2a7a12,0 10px 18px rgba(0,0,0,.25)}
+.btn.sm{min-height:42px;font-size:17px;border-radius:14px}
+.btn:disabled{opacity:.6}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(20,12,40,.55);border:2.5px solid rgba(255,255,255,.6);border-radius:99px;padding:4px 12px 4px 6px;font:900 17px var(--font)}
+.coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffd23f 45%,#e09a12);border:2.5px solid #8a5a00;display:inline-block}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.back,.ib{width:46px;height:46px;border-radius:14px;border:3px solid rgba(255,255,255,.5);background:rgba(110,72,48,.9);box-shadow:0 4px 0 rgba(60,35,20,.9);font:900 22px var(--font);color:#fff;display:grid;place-items:center;padding:0}
+.back:active,.ib:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(60,35,20,.9)}
+h2.ttl{margin:0;font:italic 900 clamp(24px,7vh,34px) var(--font);flex:1;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.panel{background:rgba(255,255,255,.95);color:var(--ink);border:3px solid #fff;border-radius:20px;box-shadow:0 8px 24px rgba(0,0,0,.3);padding:12px 14px;width:100%;max-width:440px}
+/* menu: thumbs live on the canvas; the column sits in the middle */
+#menu{justify-content:center}
+#menu .col{display:flex;flex-direction:column;align-items:center;width:min(330px,40vw);margin-top:-2vh}
+#menu .logo{margin-bottom:2.5vh}
+#menu .corner{position:fixed;top:calc(var(--sat) + 10px);display:flex;gap:8px;align-items:center}
+.lvl{font:800 13px var(--font);opacity:.9;text-align:center;margin-top:4px;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+/* lists */
+.scroll{flex:1;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 2px 14px;margin-top:6px}
+#rvList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-content:start}
+.rv{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.95);border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 rgba(0,0,0,.25);padding:6px 10px 6px 6px;width:100%;text-align:left;color:var(--ink)}
+.rv:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.rv canvas{width:66px;height:66px;border-radius:12px;flex:none}
+.rv .nm{font:900 16px var(--font)}.rv .bio{font:700 12px var(--font);opacity:.7;margin-top:2px;line-height:1.2}
+.rv .st{margin-left:auto;font-size:14px;letter-spacing:-2px;white-space:nowrap}
+.rv.lock{opacity:.55;filter:grayscale(.85)}.rv.boss{background:linear-gradient(#fff,#ffe9b0);border-color:#ffd23f}
+.tag{display:inline-block;font:900 10px var(--font);background:var(--r);color:#fff;border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:2px}
+/* locker */
+#locker .body{flex:1;display:flex;gap:14px;width:100%;min-height:0;margin-top:6px}
+#lkPrev{width:min(34vw,44vh*1.1);height:100%;flex:none}
+#locker .side{flex:1;display:flex;flex-direction:column;min-width:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.tab{flex:none;border:2.5px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(110,72,48,.9);font:900 14px var(--font);padding:7px 12px;color:#fff}
+.tab.on{background:#16121c;color:var(--y);border-color:var(--y)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.it{background:rgba(255,255,255,.95);border:3px solid #fff;border-radius:14px;box-shadow:0 4px 0 rgba(0,0,0,.25);padding:3px 3px 5px;text-align:center;font:900 12px var(--font);color:var(--ink);position:relative}
+.it:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.it canvas{width:100%;height:76px;display:block}
+.it .pr{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:2px;font-size:12px}.it .pr .coin{width:14px;height:14px;border-width:2px}
+.it.on{border-color:var(--g);background:#eaffdf}.it.no{opacity:.55}.it .bs{color:#c92a3a;font-size:10px}
+/* settings, sheets */
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 4px;border-bottom:2px dashed rgba(29,20,51,.15);font:900 17px var(--font)}
+.row:last-child{border:0}
+.tog{width:58px;height:34px;border-radius:99px;border:3px solid var(--ink);background:#d9d4e8;position:relative;padding:0}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--ink);transition:left .15s}
+.tog.on{background:var(--g)}.tog.on::after{left:25px}
+input.txt{font:900 18px var(--font);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:100%;color:var(--ink);background:#fff;outline:0}
+.seg{display:flex;gap:6px;width:100%;max-width:330px;margin:6px 0}
+.seg button{flex:1;border:2.5px solid rgba(255,255,255,.5);border-radius:12px;background:rgba(110,72,48,.9);font:900 16px var(--font);padding:8px 0;color:#fff}
+.seg button.on{background:#16121c;color:var(--y);border-color:var(--y)}
+.two{display:flex;gap:14px;width:100%;max-width:860px;flex:1;min-height:0;margin-top:8px}.two>.panel{max-width:none;overflow:auto}
+.sheet{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(20,12,40,.55)}
+.sheet .panel{text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+#result .panel{display:flex;gap:14px;align-items:center;max-width:620px;text-align:center}
+#resT{font:italic 900 clamp(30px,9vh,46px) var(--font);margin:0;color:var(--ink)}
+#resPic{width:min(200px,30vw);height:min(220px,55vh);flex:none}
+.stars{font-size:32px;letter-spacing:4px;margin:2px 0}.stars i{font-style:normal;display:inline-block;filter:grayscale(1) opacity(.3)}.stars i.on{filter:none;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.rw{display:flex;justify-content:center;gap:10px;font:900 20px var(--font);margin:6px 0 2px;color:#fff}
+.small{font:800 13px var(--font);opacity:.75;text-align:center;line-height:1.35}
+#pauseBtn{position:fixed;top:calc(var(--sat) + 12px + 15vh);left:50%;transform:translateX(-50%);width:44px;height:34px;border-radius:0 0 12px 12px;border:0;background:linear-gradient(#7fe34a,#3fae1f);box-shadow:0 3px 0 #2a7a12;font:900 15px var(--font);color:#fff;padding:0;z-index:4}
+.toast{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translateX(-50%);background:#16121c;color:var(--y);border:3px solid var(--y);border-radius:14px;padding:9px 16px;font:900 16px var(--font);z-index:20;animation:pop .3s both;white-space:nowrap}
+/* online */
+.code{font:900 48px var(--font);letter-spacing:10px;text-align:center;margin:4px 0;color:var(--ink)}
+.rank{display:flex;align-items:center;gap:12px;justify-content:center;font:900 20px var(--font)}
+#onStatus{min-height:22px;font:900 16px var(--font);color:#fff;text-align:center;margin:8px 0;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+#onStatus.busy::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;border:3px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hist{font:800 14px var(--font);display:flex;justify-content:space-between;padding:5px 2px;border-bottom:2px dashed rgba(29,20,51,.12)}
+#netBar{position:fixed;left:calc(var(--sal) + 10px);bottom:calc(var(--sab) + 10px);z-index:4}
+#netBar button{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:rgba(110,72,48,.9);font-size:22px;padding:0}
+#chat{position:fixed;left:calc(var(--sal) + 64px);bottom:calc(var(--sab) + 10px);z-index:6;width:min(420px,60vw);display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;background:rgba(255,255,255,.96);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.3);animation:pop .25s both}
+#chat button{border:2px solid #ddd;border-radius:10px;background:#f6f1ff;font:900 13px var(--font);padding:8px 4px;color:var(--ink)}
+#chat button.e{font-size:20px;padding:3px}
+.say{position:fixed;z-index:6;max-width:40%;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;padding:6px 12px;font:900 15px var(--font);pointer-events:none;animation:saylife 2.8s both}
+.say b{display:block;font-size:11px;opacity:.6}
+.say.them{right:calc(var(--sar) + 16px);top:calc(var(--sat) + 16vh)}.say.me{left:calc(var(--sal) + 16px);top:calc(var(--sat) + 16vh)}
+@keyframes saylife{0%{opacity:0;transform:scale(.6)}8%{opacity:1;transform:scale(1.05)}12%{transform:none}85%{opacity:1}100%{opacity:0}}
+#rotate{position:fixed;inset:0;z-index:50;background:#3f8fe8;display:none;flex-direction:column;align-items:center;justify-content:center;font:900 22px var(--font);gap:14px;text-align:center;padding:20px}
+#rotate i{font-size:64px;font-style:normal;animation:rot 1.6s ease-in-out infinite}@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){#rotate{display:flex}}
+#updateSheet,#iosSheet{position:fixed;left:12px;right:12px;bottom:calc(var(--sab) + 12px);z-index:30;background:#fff;color:var(--ink);border-radius:16px;padding:10px 12px;font:800 15px var(--font);display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#updateSheet[hidden],#iosSheet[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu" class="scr">
+  <div class="corner" style="left:calc(var(--sal) + 14px)"><button class="ib" id="bSet" aria-label="Settings">⚙</button><button class="ib" id="bLocker" aria-label="Locker">👕</button></div>
+  <div class="corner" style="right:calc(var(--sar) + 14px)"><span class="pill"><i class="coin"></i><span id="mCoins">0</span></span></div>
+  <div class="col">
+    <div class="logo">THUMB<b>WAR!</b></div>
+    <button class="btn main" id="bCareer">CAREER</button>
+    <button class="btn" id="bQuick">QUICK FIGHT</button>
+    <button class="btn" id="bOnline">ONLINE</button>
+    <div class="lvl" id="mRec"></div>
+  </div>
+</div>
+
+<div id="career" class="scr dimbg hide">
+  <div class="top"><button class="back" data-back>‹</button><h2 class="ttl out">CAREER</h2><span class="pill"><i class="coin"></i><span class="cn">0</span></span></div>
+  <div class="scroll" id="rvList"></div>
+</div>
+
+<div id="quick" class="scr dimbg hide">
+  <div class="top"><button class="back" data-back>‹</button><h2 class="ttl">QUICK FIGHT</h2><span style="width:46px"></span></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:4vw;width:100%">
+    <canvas id="qPic" style="width:min(30vw,52vh);height:min(36vw,62vh)"></canvas>
+    <div style="display:flex;flex-direction:column;align-items:center;width:min(330px,42vw)">
+      <div id="qName" style="font:italic 900 clamp(24px,7vh,34px) var(--font);margin-bottom:6px;text-shadow:0 3px 0 rgba(0,0,0,.4)">???</div>
+      <div class="seg" id="qDiff"><button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button></div>
+      <button class="btn" id="qShuffle">NEW RIVAL</button>
+      <button class="btn main" id="qGo">FIGHT!</button></div></div>
+</div>
+
+<div id="locker" class="scr dimbg hide">
+  <div class="top"><button class="back" data-back>‹</button><h2 class="ttl">LOCKER</h2><span class="pill"><i class="coin"></i><span class="cn">0</span></span></div>
+  <div class="body"><canvas id="lkPrev"></canvas><div class="side"><div class="tabs" id="lkTabs"></div><div class="scroll" id="lkGrid" style="margin-top:0;padding-top:2px"><div class="grid"></div></div></div></div>
+</div>
+
+<div id="settings" class="scr dimbg hide">
+  <div class="top"><button class="back" data-back>‹</button><h2 class="ttl out">SETTINGS</h2><span style="width:48px"></span></div>
+  <div class="two"><div class="panel">
+    <div style="font:900 15px var(--font);margin:0 4px 6px">Your name</div>
+    <input class="txt" id="setName" maxlength="14" placeholder="Player" autocomplete="off">
+    <div class="row">Sound <button class="tog" id="tSfx" aria-label="Sound"></button></div>
+    <div class="row">Announcer <button class="tog" id="tVoice" aria-label="Announcer"></button></div>
+    <div class="row">Vibration <button class="tog" id="tVib" aria-label="Vibration"></button></div>
+  </div>
+  <div class="panel">
+    <div style="font:900 18px var(--font);margin-bottom:6px">How to play</div>
+    <div style="font:800 15px/1.45 var(--font)">👆 <b>Tap</b> to slam your thumb down.<br>↔️ <b>Drag</b> left or right to lean in or slip away.<br>💥 Slam an upright thumb = <b>BONK</b> (−1 ❤️).<br>📌 Slam a thumb that just missed = <b>PIN</b>. Hold for 3 = −2 ❤️.<br>🙌 Pinned? <b>Tap fast</b> to escape!<br>🏆 Win 2 rounds to win the match.</div>
+  </div></div>
+</div>
+
+<div id="play" class="scr hide" style="padding:0"><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+
+<div id="pause" class="sheet hide"><div class="panel" style="max-width:320px">
+  <div style="font:italic 900 34px var(--font);margin:4px 0 10px">PAUSED</div>
+  <button class="btn main" id="pResume">RESUME</button><button class="btn" id="pQuit">QUIT</button></div></div>
+
+<div id="result" class="sheet hide"><div class="panel">
+  <canvas id="resPic"></canvas>
+  <div style="flex:1">
+  <div id="resT">YOU WIN!</div>
+  <div class="stars" id="resStars"><i>⭐</i><i>⭐</i><i>⭐</i></div>
+  <div class="small" id="resSub"></div>
+  <div class="rw"><span class="pill"><i class="coin"></i>+<span id="resCoins">0</span></span></div>
+  <button class="btn main" id="resNext">NEXT RIVAL</button>
+  <button class="btn" id="resAgain">REMATCH</button>
+  <button class="btn sm" id="resMenu">MENU</button></div></div></div>
+
+<div id="online" class="scr dimbg hide">
+  <div class="top"><button class="back" id="onBack">‹</button><h2 class="ttl">ONLINE</h2><span style="width:46px"></span></div>
+  <div class="two">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center">
+      <div id="onHome" style="width:100%;display:flex;flex-direction:column;align-items:center">
+        <button class="btn main" id="onQuick">QUICK MATCH</button>
+        <button class="btn" id="onHost">CREATE ROOM</button>
+        <button class="btn" id="onJoinBtn">JOIN WITH CODE</button>
+      </div>
+      <div id="onRoom" class="panel hide" style="text-align:center"><div class="small">Your room code — send it to a friend</div><div class="code" id="onCode"></div><button class="btn sm" id="onCancel">CANCEL</button></div>
+      <div id="onJoin" class="panel hide" style="text-align:center"><div class="small">Type your friend's code</div>
+        <input class="txt" id="onCodeIn" maxlength="4" autocapitalize="characters" style="text-align:center;font-size:30px;letter-spacing:10px;margin:6px 0" placeholder="ABCD">
+        <button class="btn main" id="onJoinGo">JOIN</button><button class="btn sm" id="onJoinX">CANCEL</button></div>
+      <div id="onStatus"></div>
+    </div>
+    <div class="panel" style="flex:1">
+      <div class="rank"><span id="onRankIc">🥚</span><span id="onRank">Rookie</span><span style="opacity:.6" id="onR">1000</span></div><div class="small" id="onWL" style="margin:2px 0 8px"></div>
+      <div style="font:900 15px var(--font);margin-bottom:4px">Recent matches</div><div id="onHist"><div class="small">No matches yet.</div></div></div>
+  </div>
+</div>
+
+<div id="netBar" class="hide"><button id="chatBtn" aria-label="Chat">💬</button></div>
+<div id="chat" class="hide"></div>
+
+<div id="rotate"><i>📱</i>Turn your phone sideways</div>
+<div id="iosSheet" hidden><span>Install: tap <b>Share</b> then <b>Add to Home Screen</b>.</span><button class="back" id="iosLater" style="width:auto;padding:0 12px;height:40px;font-size:15px">OK</button></div>
+<div id="updateSheet" hidden><span>A new version is ready.</span><button class="back" id="updateBtn" style="width:auto;padding:0 12px;height:40px;font-size:15px">UPDATE</button></div>
+
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="thumb.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+<script src="online.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>
