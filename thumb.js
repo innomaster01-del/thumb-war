@@ -9,8 +9,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect
 const FONT="'Arial Rounded MT Bold','Nunito','Baloo 2',ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 // ---------- layout (landscape) ----------
-function layout(){const L=Math.min(H*.6,W*.34),cx=W/2,py=H*.83;return{L,cx,py,gap:L*1.12,px:[cx-L*.56,cx+L*.56]};}
-function thumbDims(L){return{P:L*.34,D:L*.44,TW:L*.56};}
+function layout(){const L=Math.min(H*.6,W*.34),cx=W/2,py=H*.72;return{L,cx,py,gap:L*1.2,px:[cx-L*.62,cx+L*.62]};}
 
 // ---------- arenas: painted backdrops, drawn once per size ----------
 const BGC={};
@@ -70,55 +69,57 @@ function tubePath(c,sp,wid){const n=sp.length,L=[],R=[];for(let i=0;i<n;i++){con
 const bez=(p0,p1,p2,u)=>[(1-u)*(1-u)*p0[0]+2*(1-u)*u*p1[0]+u*u*p2[0],(1-u)*(1-u)*p0[1]+2*(1-u)*u*p1[1]+u*u*p2[1]];
 const bez3=(p0,p1,p2,p3,u)=>{const v=1-u;return[v*v*v*p0[0]+3*v*v*u*p1[0]+3*v*u*u*p2[0]+u*u*u*p3[0],v*v*v*p0[1]+3*v*v*u*p1[1]+3*v*u*u*p2[1]+u*u*u*p3[1]];};
 
-// ---------- the clasped hands: two mounds + the index finger of the right hand wrapped over the left ----------
-function moundPath(c,LY,s){const{L,cx,py}=LY,px=LY.px[s>0?0:1];c.beginPath();
-  c.moveTo(cx-s*(W*.5+20),H+20);c.lineTo(cx-s*(W*.5+20),py+L*.32);
-  c.bezierCurveTo(px-s*L*.75,py+L*.1,px-s*L*.36,py-L*.02,px,py-L*.04);   // up the back of the hand to the thumb
-  c.bezierCurveTo(px+s*L*.36,py-L*.02,cx+s*L*.05,py+L*.18,cx+s*L*.22,py+L*.42); // down toward the middle
-  c.lineTo(cx+s*L*.3,H+20);c.closePath();}
-function handFill(c,sk,y0){const g=c.createLinearGradient(0,y0,0,H);g.addColorStop(0,shade(sk,.06));g.addColorStop(1,shade(sk,-.12));return g;}
-function drawMound(c,LY,s,sk){const ol=Math.max(2.5,LY.L*.024);c.save();moundPath(c,LY,s);c.fillStyle=handFill(c,sk,LY.py-LY.L*.1);c.fill();c.lineJoin='round';c.lineWidth=ol;c.strokeStyle=lineOf(sk);c.stroke();
-  // a knuckle crease
-  c.strokeStyle=mix(lineOf(sk),sk,.35);c.lineWidth=ol*.8;c.lineCap='round';const{L,cx,py}=LY;c.beginPath();c.moveTo(cx-s*L*1.25,py+L*.42);c.quadraticCurveTo(cx-s*L*1.0,py+L*.3,cx-s*L*.82,py+L*.36);c.stroke();c.restore();}
-function wrapFinger(c,LY,sk,s){const{L,cx,py}=LY,ol=Math.max(2.5,L*.024);
-  // s=-1: the right hand's index finger curls left over the left hand (flip for the guest's view)
-  const p0=[cx-s*L*.45,H+L*.1],p1=[cx-s*L*.42,py+L*.1],p2=[cx+s*L*.62,py+L*.02],p3=[cx+s*L*.55,py+L*.4];
-  const sp=[];for(let i=0;i<=24;i++)sp.push(bez3(p0,p1,p2,p3,i/24));
-  c.save();tubePath(c,sp,u=>L*(.36-.06*u));c.fillStyle=handFill(c,sk,py);c.fill();c.lineWidth=ol;c.strokeStyle=lineOf(sk);c.lineJoin='round';c.stroke();
-  // the curl at the tip (fingernail side) and a crease
-  c.strokeStyle=lineOf(sk);c.lineWidth=ol;c.lineCap='round';c.beginPath();c.moveTo(cx+s*L*.42,py+L*.48);c.bezierCurveTo(cx+s*L*.1,py+L*.5,cx+s*L*.05,py+L*.26,cx+s*L*.3,py+L*.24);c.quadraticCurveTo(cx+s*L*.44,py+L*.26,cx+s*L*.38,py+L*.36);c.stroke();
-  c.strokeStyle=mix(lineOf(sk),sk,.35);c.lineWidth=ol*.8;c.beginPath();c.moveTo(cx-s*L*.2,py+L*.2);c.quadraticCurveTo(cx-s*L*.05,py+L*.14,cx+s*L*.05,py+L*.18);c.stroke();c.restore();}
-
-// ---------- the thumb ----------
-// th: {x,y (knuckle on the hand), s (+1 faces right), a1 lean, a2 tip bend, sq stretch, look, expr, blink, hurt}
+// ---------- the clasped hands ----------
+// Each player's hand is ONE shape: the back of the fist rises smoothly into the thumb, the front of the thumb
+// runs down into the clasp in the middle, where the other hand's fingers curl over it.
+function thumbDims(L){return{P:L*.3,D:L*.36,TW:L*.55};}
+function handFill(c,sk,y0){const g=c.createLinearGradient(0,y0,0,H);g.addColorStop(0,shade(sk,.05));g.addColorStop(1,shade(sk,-.14));return g;}
 function thumbSpine(L,th){const{P,D}=thumbDims(L),sq=th.sq||1,s=th.s;
-  const B=[th.x-s*L*.06,th.y+L*.4],K=[th.x,th.y],J=[th.x+s*Math.sin(th.a1)*P*sq,th.y-Math.cos(th.a1)*P*sq],a=th.a1+th.a2,T=[J[0]+s*Math.sin(a)*D*sq,J[1]-Math.cos(a)*D*sq];
-  const sp=[];for(let i=0;i<=5;i++)sp.push([lerp(B[0],K[0],i/5),lerp(B[1],K[1],i/5)]);
-  // a smooth bend through the joint
+  const B=[th.x-s*L*.1,th.y+L*.42],K=[th.x,th.y],J=[th.x+s*Math.sin(th.a1)*P*sq,th.y-Math.cos(th.a1)*P*sq],a=th.a1+th.a2,T=[J[0]+s*Math.sin(a)*D*sq,J[1]-Math.cos(a)*D*sq];
+  const sp=[];for(let i=0;i<=6;i++)sp.push([lerp(B[0],K[0],i/6),lerp(B[1],K[1],i/6)]);
   const ctl=[J[0]*1.6-(K[0]+T[0])*.3,J[1]*1.6-(K[1]+T[1])*.3];for(let i=1;i<=20;i++)sp.push(bez(K,ctl,T,i/20));return{sp,J,T,a};}
-function drawThumb(c,L,th,t){const{TW}=thumbDims(L),lk=th.look,sk=(ITEM[lk.skin]||ITEM.skin_peach),col=sk.c,ln=lineOf(col),ol=Math.max(2.5,L*.024),wide=1/Math.sqrt(th.sq||1);
-  const{sp,T,a}=thumbSpine(L,th),n=sp.length,cap=TW*.5*wide;
-  // width: flares into the hand, fat in the middle, round head
-  const wid=u=>{const k=u*(n-1);if(k<5)return TW*wide*(1.7-.14*k);const v=(k-5)/(n-6);return TW*wide*(v<.45?lerp(.98,.92,v/.45):lerp(.92,1.06,Math.min(1,(v-.45)/.4)));};
-  c.save();tubePath(c,sp,wid);const path=new Path2D();{const tmp=c;}
-  c.fillStyle=handFill(c,col,th.y-L*.1);c.fill();
-  // shading: a soft shadow down the back, a sheen down the front
-  c.save();tubePath(c,sp,wid);c.clip();c.lineCap='round';c.lineJoin='round';
-  const off=(k,w,st)=>{c.beginPath();sp.forEach((p,i)=>{const q=sp[Math.min(n-1,i+1)],r=sp[Math.max(0,i-1)],tx=q[0]-r[0],ty=q[1]-r[1],l=Math.hypot(tx,ty)||1,nx=-ty/l*th.s,ny=tx/l*th.s,x=p[0]-nx*k*wid(i/(n-1)),y=p[1]-ny*k*wid(i/(n-1));i?c.lineTo(x,y):c.moveTo(x,y);});c.lineWidth=w;c.strokeStyle=st;c.stroke();};
-  off(.5,TW*.42,'rgba(140,50,10,.16)');off(.55,TW*.18,'rgba(140,50,10,.14)');off(-.28,TW*.12,'rgba(255,255,255,.22)');
-  if(sk.metal){off(-.12,TW*.06,'rgba(255,255,255,.55)');off(.2,TW*.05,'rgba(255,255,255,.3)');}
-  if(th.hurt>0){c.fillStyle=`rgba(255,255,255,${clamp(th.hurt,0,1)*.55})`;c.fillRect(-W,-H,W*3,H*3);}
-  // knuckle wrinkles when bent
-  const jn=sp[5+8];if(Math.abs(th.a2)>.48||th.a1>.8){c.strokeStyle=mix(ln,col,.3);c.lineWidth=ol*.8;const ang=Math.atan2(sp[14][1]-sp[12][1],sp[14][0]-sp[12][0]);
-    for(let k=-1;k<=1;k++){c.save();c.translate(jn[0]+Math.cos(ang)*k*TW*.12,jn[1]+Math.sin(ang)*k*TW*.12);c.rotate(ang+PI/2);c.beginPath();c.moveTo(-TW*.1*th.s,-TW*.4);c.quadraticCurveTo(0,-TW*.32,TW*.05,-TW*.42);c.stroke();c.restore();}}
-  // face, clipped to the thumb so the profile is cut by the outline
+function thumbWid(TW,n,wide){return u=>{const k=u*(n-1);if(k<6){const e=k/6;return TW*wide*(1+1.6*Math.pow(1-e,2));}const v=(k-6)/(n-7);return TW*wide*(v<.4?lerp(1,.93,v/.4):lerp(.93,1.05,Math.min(1,(v-.4)/.4)));};}
+function handPath(c,o){const{L,s,hx,py,cx}=o;c.beginPath();
+  c.moveTo(hx-s*L*1.7,H+L);c.lineTo(hx-s*L*1.7,py+L*.5);
+  c.bezierCurveTo(hx-s*L*1.15,py+L*.2,hx-s*L*.62,py+L*.06,hx-s*L*.22,py+L*.12);
+  c.lineTo(hx+s*L*.22,py+L*.14);
+  c.bezierCurveTo(hx+s*L*.42,py+L*.2,cx+s*L*.02,py+L*.3,cx+s*L*.1,py+L*.58);
+  c.lineTo(cx+s*L*.16,H+L);c.closePath();}
+// o: {L,s,hx (hand), px,py (thumb root), cx (middle of the clasp), look, a1,a2,sq,expr,blink,hurt}
+function drawHandGroup(c,o,t){const L=o.L,{TW}=thumbDims(L),lk=o.look,sk=(ITEM[lk.skin]||ITEM.skin_peach),col=sk.c,ln=lineOf(col),ol=Math.max(2.5,L*.022),wide=1/Math.sqrt(o.sq||1);
+  const th={x:o.px,y:o.py,s:o.s,a1:o.a1,a2:o.a2,sq:o.sq||1};const{sp}=thumbSpine(L,th),n=sp.length,wid=thumbWid(TW,n,wide),cap=TW*.5*wide;
+  const fill=handFill(c,col,o.py-L*.3);c.save();c.lineJoin='round';c.lineCap='round';
+  // outline both shapes, then fill both: the inner outlines disappear and hand + thumb read as one
+  c.strokeStyle=ln;c.lineWidth=ol*2;if(!o.noHand){handPath(c,o);c.stroke();}tubePath(c,sp,wid);c.stroke();
+  c.fillStyle=fill;if(!o.noHand){handPath(c,o);c.fill();}tubePath(c,sp,wid);c.fill();
+  // the fold where the fingers curl under the thumb
+  if(!o.noHand){c.strokeStyle=mix(ln,col,.25);c.lineWidth=ol;c.beginPath();c.moveTo(o.hx+o.s*L*.3,o.py+L*.3);c.bezierCurveTo(o.hx+o.s*L*.1,o.py+L*.42,o.hx+o.s*L*.05,o.py+L*.62,o.hx+o.s*L*.2,o.py+L*.8);c.stroke();
+    c.lineWidth=ol*.8;c.strokeStyle=mix(ln,col,.45);c.beginPath();c.moveTo(o.hx-o.s*L*1.05,o.py+L*.55);c.quadraticCurveTo(o.hx-o.s*L*.8,o.py+L*.42,o.hx-o.s*L*.6,o.py+L*.48);c.stroke();}
+  // shading on the thumb (fades out where it joins the hand)
+  c.save();tubePath(c,sp,wid);c.clip();
+  const off=(k,w,st,from)=>{c.beginPath();for(let i=from;i<n;i++){const p=sp[i],q=sp[Math.min(n-1,i+1)],r=sp[Math.max(0,i-1)],tx=q[0]-r[0],ty=q[1]-r[1],l=Math.hypot(tx,ty)||1,nx=-ty/l*o.s,ny=tx/l*o.s,ww=wid(i/(n-1)),x=p[0]-nx*k*ww,y=p[1]-ny*k*ww;i>from?c.lineTo(x,y):c.moveTo(x,y);}c.lineWidth=w;c.strokeStyle=st;c.stroke();};
+  off(.5,TW*.3,'rgba(150,55,15,.14)',7);off(.52,TW*.12,'rgba(150,55,15,.12)',7);off(-.3,TW*.1,'rgba(255,255,255,.2)',8);
+  if(sk.metal){off(-.12,TW*.06,'rgba(255,255,255,.55)',7);off(.2,TW*.05,'rgba(255,255,255,.3)',7);}
+  if(o.hurt>0){c.fillStyle=`rgba(255,255,255,${clamp(o.hurt,0,1)*.55})`;c.fillRect(-W,-H,W*3,H*3);}
+  // knuckle creases on the back when it bends
+  if(o.a2>.45||o.a1>.8){const jn=sp[14],ang=Math.atan2(sp[15][1]-sp[13][1],sp[15][0]-sp[13][0]);c.strokeStyle=mix(ln,col,.3);c.lineWidth=ol*.8;
+    for(let k=-1;k<=1;k++){c.save();c.translate(jn[0]+Math.cos(ang)*k*TW*.1,jn[1]+Math.sin(ang)*k*TW*.1);c.rotate(ang+PI/2);c.beginPath();c.moveTo(-TW*.48,-TW*.05*o.s);c.quadraticCurveTo(-TW*.36,0,-TW*.3,TW*.05*o.s);c.stroke();c.restore();}}
   const tip=sp[n-1],pr=sp[n-4],ang=Math.atan2(tip[1]-pr[1],tip[0]-pr[0])+PI/2;
-  c.save();c.translate(tip[0],tip[1]);c.rotate(ang);c.scale(th.s,1);drawFace(c,L,TW*wide,lk,th.expr||'idle',t,th.blink,col);c.restore();
+  c.save();c.translate(tip[0],tip[1]);c.rotate(ang);c.scale(o.s,1);drawFace(c,L,TW*wide,lk,o.expr||'idle',t,o.blink,col);c.restore();
   c.restore();
-  c.lineWidth=ol;c.strokeStyle=ln;c.lineJoin='round';tubePath(c,sp,wid);c.stroke();
-  // hat on top of the head
-  c.save();c.translate(tip[0],tip[1]);c.rotate(ang);c.scale(th.s,1);c.translate(0,-cap);drawHat(c,L,TW*wide,lk.hat,t);c.restore();
+  // crisp outline on the thumb's top part again (the face must not cover it)
+  c.strokeStyle=ln;c.lineWidth=ol;c.save();c.beginPath();c.rect(-W,-H,W*3,o.py-L*.12+H);c.clip();tubePath(c,sp,wid);c.stroke();c.restore();
+  c.save();c.translate(tip[0],tip[1]);c.rotate(ang);c.scale(o.s,1);c.translate(0,-cap);drawHat(c,L,TW*wide,lk.hat,t);c.restore();
   c.restore();return{tip,ang};}
+// the right hand's fingers curled over the left hand, in the middle at the bottom
+function drawCurl(c,L,cx,py,sk,s){const ol=Math.max(2.5,L*.022),ln=lineOf(sk);
+  const p0=[cx-s*L*.5,H+L*.2],p1=[cx-s*L*.42,py+L*.24],p2=[cx+s*L*.5,py+L*.12],p3=[cx+s*L*.44,py+L*.52];const sp=[];for(let i=0;i<=26;i++)sp.push(bez3(p0,p1,p2,p3,i/26));
+  const wid=u=>L*(.4-.08*u);c.save();c.lineJoin='round';c.lineCap='round';tubePath(c,sp,wid);c.strokeStyle=ln;c.lineWidth=ol*2;c.stroke();c.fillStyle=handFill(c,sk,py);c.fill();
+  // the fingertip curling in (a spiral), and the fold lines
+  c.strokeStyle=ln;c.lineWidth=ol;const ex=cx+s*L*.3,ey=py+L*.46;c.beginPath();for(let i=0;i<=40;i++){const a=PI*.2+i/40*PI*2.1,r=L*.2*(1-i/40*.7);const x=ex+s*Math.cos(a)*r,y=ey+Math.sin(a)*r*.8;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
+  c.strokeStyle=mix(ln,sk,.35);c.lineWidth=ol*.8;c.beginPath();c.moveTo(cx-s*L*.28,py+L*.36);c.quadraticCurveTo(cx-s*L*.1,py+L*.26,cx+s*L*.05,py+L*.3);c.stroke();c.restore();}
+// back-compat: a single thumb with a little hand under it
+function drawThumb(c,L,th,t){return drawHandGroup(c,{L,s:th.s,hx:th.x,px:th.x,py:th.y,cx:th.x+th.s*L*1.4,look:th.look,a1:th.a1,a2:th.a2,sq:th.sq,expr:th.expr,blink:th.blink,hurt:th.hurt,noHand:true},t);}
 
 // ---------- faces: profile, fierce, cut by the thumb's edge ----------
 function drawFace(c,L,tw,lk,ex,t,blink,sk){const ol=Math.max(2,L*.02),eyes=lk.eyes,face=lk.face,K=INK;c.lineCap='round';c.lineJoin='round';
@@ -223,11 +224,7 @@ function bigText(c,txt,x,y,size,col,a){c.save();c.globalAlpha=a==null?1:a;c.font
 // a bust of a thumb (menus, locker, rival cards): the hand mound + thumb, facing right by default
 function drawPortrait(canvas,look,expr,opts){const c=canvas.getContext('2d'),d=Math.min(2,devicePixelRatio||1),w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;
   canvas.width=w*d;canvas.height=h*d;c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h);opts=opts||{};
-  const L=h*(opts.zoom||1)*.95,lk=Object.assign({},look),s=opts.s||1,sk=(ITEM[lk.skin]||ITEM.skin_peach).c,x=w/2-s*L*.05,y=h*.98-L*(opts.low!=null?opts.low:.0);
-  c.save();if(opts.bob)c.translate(0,Math.sin(performance.now()*.004)*2);
-  // the hand under the thumb
-  c.beginPath();c.moveTo(x-s*L*.9,h+4);c.bezierCurveTo(x-s*L*.8,y+L*.05,x-s*L*.3,y-L*.02,x,y-L*.04);c.bezierCurveTo(x+s*L*.4,y-L*.02,x+s*L*.7,y+L*.15,x+s*L*.8,h+4);c.closePath();
-  c.fillStyle=sk;c.fill();c.strokeStyle=lineOf(sk);c.lineWidth=Math.max(2,L*.024);c.stroke();
-  drawThumb(c,L,{x,y,s,a1:opts.a1!=null?opts.a1:.08,a2:opts.a2!=null?opts.a2:.12,sq:1,look:lk,expr:expr||'idle',blink:opts.blink},performance.now());
-  c.beginPath();c.rect(0,y+L*.02,w,h);c.clip();c.beginPath();c.moveTo(x-s*L*.9,h+4);c.bezierCurveTo(x-s*L*.8,y+L*.05,x-s*L*.3,y-L*.02,x,y-L*.04);c.bezierCurveTo(x+s*L*.4,y-L*.02,x+s*L*.7,y+L*.15,x+s*L*.8,h+4);c.closePath();c.fillStyle=sk;c.fill();
-  c.restore();}
+  const L=h*(opts.zoom||1)*.55,s=opts.s||1,x=w/2-s*L*.08,y=h-L*.3+L*(opts.low||0);const sW=W,sH=H;W=w;H=h;
+  try{c.save();if(opts.bob)c.translate(0,Math.sin(performance.now()*.004)*2);
+    drawHandGroup(c,{L,s,hx:x,px:x,py:y,cx:x+s*L*1.6,look:Object.assign({},look),a1:opts.a1!=null?opts.a1:-.1,a2:opts.a2!=null?opts.a2:.32,sq:1,expr:expr||'idle',blink:opts.blink},performance.now());c.restore();}
+  finally{W=sW;H=sH;}}

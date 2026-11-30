@@ -13,7 +13,7 @@ function mkThumb(i,look,ai){return{i,s:i===0?1:-1,look:skinned(look),hp:HP,st:'r
 // ---------- geometry ----------
 const VIEWFLIP=()=>!!G.netGuest;                       // the online guest sees itself on the left
 const vSide=i=>VIEWFLIP()?1-i:i;
-const LUNGE=.5;
+const LUNGE=.68;
 function pts(T,view){const L=LY.L,{P,D,TW}=thumbDims(L),side=view?vSide(T.i):T.i,s=side===0?1:-1,px=LY.px[side]+s*(T.lunge||0)*LUNGE*L,py=LY.py;
   const d1x=s*Math.sin(T.a1),d1y=-Math.cos(T.a1),jx=px+d1x*P*T.sq,jy=py+d1y*P*T.sq,a=T.a1+T.a2,d2x=s*Math.sin(a),d2y=-Math.cos(a);
   const tl=D*T.sq-TW*.5,tx=jx+d2x*tl,ty=jy+d2y*tl;
@@ -28,7 +28,7 @@ function contact(att,vic,pose){if(pose){const a0=att.a1,a20=att.a2,sq0=att.sq,lg
   // the whole pad of the slamming tip counts, not just its end
   for(let k=.35;k<=1.001;k+=.13){const x=lerp(A.jx,A.tx,k)+ext*k,y=lerp(A.jy,A.ty,k);m=Math.min(m,segDist(x,y,V.bx,V.by,V.jx,V.jy),segDist(x,y,V.jx,V.jy,V.tx,V.ty));}
   return m;}
-const HIT_R=()=>LY.L*.25;
+const HIT_R=()=>LY.L*.27;
 
 // ---------- match flow ----------
 function startMatch(opts){Object.assign(G,{mode:opts.mode,rival:opts.rival||null,arena:opts.arena||'sky',names:opts.names||[PROF.name||'You','CPU'],round:1,wins:[0,0],
@@ -174,14 +174,12 @@ function render(now){const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
   drawHUD(c,now);}
 const rank=T=>({pinning:3,down:2,hold:2,wind:1,rec:1}[T.st]||0);
 // both hands: mounds, the wrapped finger, then the thumbs (the attacking one on top)
-function drawHands(c,TL,TR,now,lay){const LYs=lay||LY;
-  drawMound(c,LYs,-1,TR.look._sk);drawMound(c,LYs,1,TL.look._sk);wrapFinger(c,LYs,TR.look._sk,-1);
-  const list=[[TL,0],[TR,1]].sort((a,b)=>rank(a[0])-rank(b[0]));
-  list.forEach(([T,side])=>{const s=side===0?1:-1,px=LYs.px[side],py=LYs.py;
-    drawThumb(c,LYs.L,{x:px+s*(T.lunge||0)*LUNGE*LYs.L,y:py,s,a1:T.a1,a2:T.a2,sq:T.sq,look:T.look,expr:T.expr,blink:T.blink&&T.expr!=='dizzy'&&T.expr!=='win',hurt:T.hurt},now);
-    // blend the thumb's root back into its own hand
-    c.save();moundPath(c,LYs,s);c.clip();c.beginPath();c.arc(px+s*(T.lunge||0)*LUNGE*LYs.L,py+LYs.L*.3,LYs.L*.3,0,TAU);c.fillStyle=handFill(c,T.look._sk,LYs.py-LYs.L*.1);c.fill();c.restore();
-    if(T.st==='ko'){const p=thumbSpine(LYs.L,{x:px+s*(T.lunge||0)*LUNGE*LYs.L,y:py,s,a1:T.a1,a2:T.a2,sq:T.sq}).T;for(let k=0;k<3;k++){const a=now*.004+k*TAU/3;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=2;drawStar(c,p[0]+Math.cos(a)*LYs.L*.3,p[1]-LYs.L*.3+Math.sin(a)*LYs.L*.08,LYs.L*.06,a);c.fill();c.stroke();}}});}
+function drawHands(c,TL,TR,now,lay){const LYs=lay||LY,L=LYs.L;
+  const list=[[TL,0],[TR,1]].sort((a,b)=>rank(a[0])-rank(b[0])||b[1]-a[1]);
+  list.forEach(([T,side])=>{const s=side===0?1:-1,hx=LYs.px[side],px=hx+s*(T.lunge||0)*LUNGE*L,py=LYs.py+Math.sin(now*.002+side*2)*L*.006;
+    const r=drawHandGroup(c,{L,s,hx,px,py,cx:LYs.cx,look:T.look,a1:T.a1,a2:T.a2,sq:T.sq,expr:T.expr,blink:T.blink&&T.expr!=='dizzy'&&T.expr!=='win',hurt:T.hurt},now);
+    if(T.st==='ko'){const p=r.tip;for(let k=0;k<3;k++){const a=now*.004+k*TAU/3;c.fillStyle='#ffd23f';c.strokeStyle=INK;c.lineWidth=2;drawStar(c,p[0]+Math.cos(a)*L*.3,p[1]-L*.32+Math.sin(a)*L*.08,L*.06,a);c.fill();c.stroke();}}});
+  drawCurl(c,L,LYs.cx,LYs.py,TR.look._sk||(ITEM[TR.look.skin]||ITEM.skin_peach).c,-1);}
 
 // ---------- HUD: long health bars, names, round markers, centre badge ----------
 function drawHUD(c,now){const top=SAFE.t+10,mid=W/2,bw=Math.max(120,W/2-90),bh=Math.max(16,H*.05);

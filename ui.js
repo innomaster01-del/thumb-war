@@ -13,7 +13,7 @@ document.addEventListener('pointerdown',e=>{initAudio();if(e.target.closest('.bt
 let menuRiv=0,menuSwap=0,menuPoke=0;
 function menuShow(){STACK.length=0;STACK.push('menu');const s=PROF.stats;$('mRec').textContent=s.w+s.l?`${s.w} wins · ${s.l} losses`:'';
   if(!PROF.name){setTimeout(()=>{if(!PROF.name){go('settings');toast('Pick a name first!');}},400);}}
-window.drawMenuScene=(c,now)=>{const lay={L:Math.min(H*.62,W*.34),cx:W/2,py:H*.9,px:[W*.18,W*.82]};
+window.drawMenuScene=(c,now)=>{const lay={L:Math.min(H*.6,W*.3),cx:W/2,py:H*.72,px:[W*.2,W*.8]};
   if(now>menuSwap){menuSwap=now+4200;menuRiv=(menuRiv+1)%RIVALS.length;}
   const r=RIVALS[menuRiv],mk=(look,ph,ex)=>({a1:-.12+Math.sin(now*.0021+ph)*.07,a2:.34+Math.sin(now*.003+ph)*.04,sq:1+Math.sin(now*.004+ph)*.015,look:skinned(look),expr:ex,blink:(now+ph*900)%3600<110,st:'ready'});
   drawArena(c,r.arena,now);drawHands(c,mk(PROF.look,0,now<menuPoke?'hurt':'angry'),mk(r.look,2,'angry'),now,lay);};
@@ -26,7 +26,7 @@ const starsOf=id=>PROF.career.stars[id]||0;
 function careerShow(){const L=$('rvList');L.innerHTML='';const un=PROF.career.unlocked||1;
   RIVALS.forEach((r,i)=>{const lock=i>=un,b=document.createElement('button');b.className='rv'+(lock?' lock':'')+(r.boss?' boss':'');
     const st=starsOf(r.id);b.innerHTML=`<canvas></canvas><div><div class="nm">${i+1}. ${esc(r.name)}${r.boss?'<span class="tag">BOSS</span>':''}</div><div class="bio">${lock?'🔒 Beat the rival before to unlock':esc(r.bio)}</div></div><div class="st">${'⭐'.repeat(st)}${'<span style="opacity:.25">⭐</span>'.repeat(3-st)}</div>`;
-    L.appendChild(b);const cvs=b.querySelector('canvas');cvs.style.background=`linear-gradient(${ARENAS[r.arena].sky[0]},${ARENAS[r.arena].sky[1]})`;requestAnimationFrame(()=>drawPortrait(cvs,r.look,lock?'scared':'angry',{s:-1,zoom:1.45,low:-.42}));
+    L.appendChild(b);const cvs=b.querySelector('canvas');cvs.style.background=`linear-gradient(${ARENAS[r.arena].sky[0]},${ARENAS[r.arena].sky[1]})`;requestAnimationFrame(()=>drawPortrait(cvs,r.look,lock?'scared':'angry',{s:-1,zoom:1.5,low:.42}));
     b.onclick=()=>{if(lock){toast('Locked — beat '+RIVALS[i-1].name+' first');return;}fightRival(r);};});
   const first=L.children[Math.max(0,un-1)];first&&setTimeout(()=>first.scrollIntoView({block:'center'}),50);}
 function fightRival(r){LASTFIGHT={kind:'career',r};startMatch({mode:'career',rival:r,arena:r.arena,ai:r.ai,looks:[PROF.look,r.look],names:[PROF.name||'You',r.name]});}
@@ -34,7 +34,7 @@ function fightRival(r){LASTFIGHT={kind:'career',r};startMatch({mode:'career',riv
 // ---------- quick fight ----------
 let QR=null,QD='normal';
 function quickShow(){if(!QR)QR=pick(RIVALS);drawQ();}
-function drawQ(){$('qName').textContent=QR.name;drawPortrait($('qPic'),QR.look,'angry',{s:-1,zoom:.95});}
+function drawQ(){$('qName').textContent=QR.name;drawPortrait($('qPic'),QR.look,'angry',{s:-1,zoom:1});}
 $('qShuffle').onclick=()=>{let r;do r=pick(RIVALS);while(r===QR);QR=r;drawQ();sfx('boing');};
 $('qDiff').onclick=e=>{const b=e.target.closest('button');if(!b)return;QD=b.dataset.d;[...$('qDiff').children].forEach(x=>x.classList.toggle('on',x===b));};
 $('qGo').onclick=()=>{LASTFIGHT={kind:'quick',r:QR,d:QD};startMatch({mode:'cpu',rival:Object.assign({},QR,{sig:QD==='hard'?QR.sig:null}),arena:QR.arena,ai:QUICK_AI[QD],looks:[PROF.look,QR.look],names:[PROF.name||'You',QR.name]});};
@@ -44,11 +44,11 @@ let LASTFIGHT=null;
 let LKCAT='hat';
 function lockerShow(){const T=$('lkTabs');T.innerHTML=CATS.map(([k,n])=>`<button class="tab${k===LKCAT?' on':''}" data-k="${k}">${n}</button>`).join('');
   T.onclick=e=>{const b=e.target.closest('.tab');if(!b)return;LKCAT=b.dataset.k;lockerShow();};lkPrev();lkGrid();}
-function lkPrev(ex){drawPortrait($('lkPrev'),PROF.look,ex||'angry',{zoom:.95});}
+function lkPrev(ex){drawPortrait($('lkPrev'),PROF.look,ex||'angry',{zoom:.85});}
 function lkGrid(){const g=$('lkGrid').firstElementChild;g.innerHTML='';
   ITEMS.filter(i=>i.cat===LKCAT).forEach(it=>{const own=owns(it.id),on=PROF.look[it.cat]===it.id,d=document.createElement('button');d.className='it'+(on?' on':'')+(!own&&it.boss?' no':'');
     d.innerHTML=`<canvas></canvas><div>${esc(it.name)}</div><div class="pr">${on?'✔ Wearing':own?'Wear':it.boss?`<span class="bs">Beat ${esc(RIVAL[it.boss].name)}</span>`:`<i class="coin"></i>${it.p}`}</div>`;g.appendChild(d);
-    const lk=Object.assign({},PROF.look,{[it.cat]:it.id});requestAnimationFrame(()=>drawPortrait(d.querySelector('canvas'),lk,'angry',{zoom:1.5,low:it.cat==='hat'?-.38:-.48}));
+    const lk=Object.assign({},PROF.look,{[it.cat]:it.id});requestAnimationFrame(()=>drawPortrait(d.querySelector('canvas'),lk,'angry',{zoom:it.cat==='hat'?1.15:1.45,low:it.cat==='hat'?.2:.42}));
     d.onclick=()=>{if(own){PROF.look[it.cat]=it.id;save();sfx('squeak');lkPrev('win');lkGrid();return;}
       if(it.boss){toast('Beat '+RIVAL[it.boss].name+' in Career to unlock');return;}
       if(PROF.coins<it.p){toast('Not enough coins — win some fights!');sfx('lose');return;}
