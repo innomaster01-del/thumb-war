@@ -9,7 +9,7 @@ function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect
 const FONT="'Arial Rounded MT Bold','Nunito','Baloo 2',ui-rounded,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
 
 // ---------- layout (landscape) ----------
-function layout(){const L=Math.min(H*.6,W*.34),cx=W/2,py=H*.72;return{L,cx,py,gap:L*1.2,px:[cx-L*.62,cx+L*.62]};}
+function layout(){const L=Math.min(H*.54,W*.3),cx=W/2,py=H*.74;return{L,cx,py,gap:L*1.3,px:[cx-L*.65,cx+L*.65]};}
 
 // ---------- arenas: painted backdrops, drawn once per size ----------
 const BGC={};
@@ -72,7 +72,7 @@ const bez3=(p0,p1,p2,p3,u)=>{const v=1-u;return[v*v*v*p0[0]+3*v*v*u*p1[0]+3*v*u*
 // ---------- the clasped hands ----------
 // Each player's hand is ONE shape: the back of the fist rises smoothly into the thumb, the front of the thumb
 // runs down into the clasp in the middle, where the other hand's fingers curl over it.
-function thumbDims(L){return{P:L*.3,D:L*.36,TW:L*.55};}
+function thumbDims(L){return{P:L*.26,D:L*.3,TW:L*.64};}
 function handFill(c,sk,y0){const g=c.createLinearGradient(0,y0,0,H);g.addColorStop(0,shade(sk,.05));g.addColorStop(1,shade(sk,-.14));return g;}
 function thumbSpine(L,th){const{P:P0,D:D0}=thumbDims(L),P=P0*(th.sp||1),D=D0*(th.sd||1),sq=th.sq||1,s=th.s;
   const B=[th.x-s*L*.1,th.y+L*.42],K=[th.x,th.y],J=[th.x+s*Math.sin(th.a1)*P*sq,th.y-Math.cos(th.a1)*P*sq],a=th.a1+th.a2,T=[J[0]+s*Math.sin(a)*D*sq,J[1]-Math.cos(a)*D*sq];
@@ -114,7 +114,7 @@ function drawHandGroup(c,o,t){const L=o.L,{TW}=thumbDims(L),lk=o.look,sk=(ITEM[l
 // the other hand's index finger wrapped over the clasp, its tip curled back in (like their spiral)
 function drawCurl(c,L,cx,py,sk,s){const ol=Math.max(2.5,L*.022),ln=lineOf(sk);
   const P=(x,y)=>[cx+s*x*L,py+y*L];
-  const segs=[[P(-.5,1.2),P(-.46,.5),P(-.3,.24),P(0,.22)],[P(0,.22),P(.34,.2),P(.5,.34),P(.44,.56)],[P(.44,.56),P(.4,.7),P(.2,.72),P(.17,.6)]];
+  const segs=[[P(-.62,1.25),P(-.6,.62),P(-.4,.42),P(-.05,.4)],[P(-.05,.4),P(.3,.38),P(.62,.44),P(.66,.6)],[P(.66,.6),P(.68,.74),P(.5,.8),P(.42,.7)]];
   const sp=[];segs.forEach((g,j)=>{for(let i=j?1:0;i<=14;i++)sp.push(bez3(g[0],g[1],g[2],g[3],i/14));});
   const n=sp.length,wid=u=>L*(u<.7?.36:lerp(.36,.22,(u-.7)/.3));
   c.save();c.lineJoin='round';c.lineCap='round';tubePath(c,sp,wid);c.strokeStyle=ln;c.lineWidth=ol*2;c.stroke();c.fillStyle=handFill(c,sk,py);c.fill();
@@ -122,15 +122,15 @@ function drawCurl(c,L,cx,py,sk,s){const ol=Math.max(2.5,L*.022),ln=lineOf(sk);
   c.save();tubePath(c,sp,wid);c.clip();c.lineWidth=L*.12;c.strokeStyle='rgba(150,55,15,.13)';c.beginPath();sp.slice(8).forEach((p,i)=>{const q=[cx+s*L*.18,py+L*.46];const x=lerp(p[0],q[0],.28),y=lerp(p[1],q[1],.28);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
   c.lineWidth=L*.05;c.strokeStyle='rgba(255,255,255,.22)';c.beginPath();sp.slice(4,24).forEach((p,i)=>{i?c.lineTo(p[0],p[1]-L*.1):c.moveTo(p[0],p[1]-L*.1);});c.stroke();c.restore();
   // the inner edge of the curl: a spiral line, and the knuckle folds
-  c.strokeStyle=ln;c.lineWidth=ol;const e=P(.2,.47);c.beginPath();for(let i=0;i<=36;i++){const a=-PI*.15+i/36*PI*1.75,r=L*(.15-.1*i/36);const x=e[0]+s*Math.cos(a)*r,y=e[1]+Math.sin(a)*r*.85;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
-  c.strokeStyle=mix(ln,sk,.3);c.lineWidth=ol*.85;[[-.14,.24,-.05,.4],[.24,.3,.34,.44]].forEach(([x0,y0,x1,y1])=>{const a=P(x0,y0),b=P(x1,y1);c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo((a[0]+b[0])/2+s*L*.05,(a[1]+b[1])/2,b[0],b[1]);c.stroke();});
+  c.strokeStyle=ln;c.lineWidth=ol;const e=P(.5,.62);c.beginPath();for(let i=0;i<=36;i++){const a=-PI*.15+i/36*PI*1.75,r=L*(.13-.09*i/36);const x=e[0]+s*Math.cos(a)*r,y=e[1]+Math.sin(a)*r*.85;i?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();
+  c.strokeStyle=mix(ln,sk,.3);c.lineWidth=ol*.85;[[-.3,.42,-.22,.6],[.1,.42,.18,.58]].forEach(([x0,y0,x1,y1])=>{const a=P(x0,y0),b=P(x1,y1);c.beginPath();c.moveTo(a[0],a[1]);c.quadraticCurveTo((a[0]+b[0])/2+s*L*.05,(a[1]+b[1])/2,b[0],b[1]);c.stroke();});
   c.restore();}
 // back-compat: a single thumb with a little hand under it
 function drawThumb(c,L,th,t){return drawHandGroup(c,{L,s:th.s,hx:th.x,px:th.x,py:th.y,cx:th.x+th.s*L*1.4,look:th.look,a1:th.a1,a2:th.a2,sq:th.sq,expr:th.expr,blink:th.blink,hurt:th.hurt,noHand:true},t);}
 
 // ---------- faces: profile, fierce, cut by the thumb's edge ----------
 function drawFace(c,L,tw,lk,ex,t,blink,sk){const ol=Math.max(2,L*.02),eyes=lk.eyes,face=lk.face,K=INK;c.lineCap='round';c.lineJoin='round';
-  const ey=tw*.02,mY=tw*.56,ex1=tw*.0,ex2=tw*.36;    // back eye, front eye (the front one is cut by the edge)
+  const ey=tw*.06,mY=tw*.56,ex1=-tw*.12,ex2=tw*.2;    // back eye, front eye (the front one is cut by the edge)
   if(face==='face_lucha'){c.fillStyle='#e8253f';c.fillRect(-tw,-tw*.75,tw*2,tw*1.02);c.fillStyle='#ffd23f';c.beginPath();c.moveTo(-tw*.1,-tw*.7);c.lineTo(tw*.05,-tw*.1);c.lineTo(-tw*.2,tw*.25);c.lineTo(-tw*.35,-tw*.1);c.closePath();c.fill();
     c.strokeStyle='#fff';c.lineWidth=ol;c.beginPath();c.moveTo(-tw,tw*.27);c.lineTo(tw,tw*.27);c.stroke();}
   if(face==='face_ninja'){c.fillStyle='#24243a';c.fillRect(-tw,ey-tw*.2,tw*2,tw*.36);c.strokeStyle='#24243a';c.lineWidth=tw*.12;c.beginPath();c.moveTo(-tw*.45,ey);c.quadraticCurveTo(-tw*.75,ey+tw*.05,-tw*.85,ey+tw*.3+Math.sin(t*.008)*tw*.06);c.stroke();}
@@ -144,7 +144,7 @@ function drawFace(c,L,tw,lk,ex,t,blink,sk){const ol=Math.max(2,L*.02),eyes=lk.ey
   else if(blink){c.strokeStyle=K;c.lineWidth=ol*1.2;[ex1,ex2].forEach(x=>{c.beginPath();c.moveTo(x-tw*.11,ey+tw*.02);c.lineTo(x+tw*.11,ey+tw*.02);c.stroke();});}
   else if(eyes==='eyes_dots'){c.fillStyle=K;[ex1,ex2].forEach(x=>{c.beginPath();c.arc(x+tw*.04,ey,tw*.045,0,TAU);c.fill();});}
   else{const big=eyes==='eyes_cute'?1.3:1,wide=ex==='scared'?1.25:1;
-    [[ex1,.13,.1],[ex2,.15,.11]].forEach(([x,rx,ry])=>pupil(x,ey,tw*rx*big,tw*ry*big*wide*(ex==='win'?.7:1),tw*(ex==='scared'?.028:.045)*big));
+    [[ex1,.14,.105],[ex2,.15,.11]].forEach(([x,rx,ry])=>pupil(x,ey,tw*rx*big,tw*ry*big*wide*(ex==='win'?.7:1),tw*(ex==='scared'?.028:.045)*big));
     if(eyes==='eyes_sleepy'||ex==='win'||ex==='smug'){c.fillStyle=sk;[[ex1,.12],[ex2,.13]].forEach(([x,r])=>{c.beginPath();c.rect(x-tw*r-2,ey-tw*.2,tw*r*2+4,tw*.18);c.fill();c.strokeStyle=K;c.lineWidth=ol;c.beginPath();c.moveTo(x-tw*r,ey-tw*.02);c.lineTo(x+tw*r,ey-tw*.02);c.stroke();});}}
   // ---- brows: one thick wedge over both eyes, angled down toward the front
   if(!['face_ninja','face_lucha'].includes(face)&&!dz){const tilt={idle:.09,angry:.14,smug:.06,win:.02,scared:-.12,hurt:-.04,pinned:.1}[ex]||.09;
@@ -158,9 +158,9 @@ function drawFace(c,L,tw,lk,ex,t,blink,sk){const ol=Math.max(2,L*.02),eyes=lk.ey
   if(ex==='hurt'||ex==='scared'){const w=ex==='scared'?.14:.2,h=ex==='scared'?.1:.16;c.fillStyle='#4a0d1c';c.beginPath();c.ellipse(tw*.34,mY,tw*w,tw*h,-.15,0,TAU);c.fill();c.stroke();c.fillStyle='#fff';c.fillRect(tw*.2,mY-tw*h*.95,tw*w*1.5,tw*h*.35);
     c.fillStyle='#ff6b81';c.beginPath();c.ellipse(tw*.34,mY+tw*h*.5,tw*w*.6,tw*h*.35,0,0,TAU);c.fill();}
   else if(ex==='dizzy'){c.beginPath();c.moveTo(tw*.0,mY);c.quadraticCurveTo(tw*.3,mY+tw*.16,tw*.6,mY-tw*.02);c.stroke();c.fillStyle='#ff6b81';c.beginPath();c.ellipse(tw*.38,mY+tw*.12,tw*.07,tw*.1,.3,0,TAU);c.fill();c.stroke();}
-  else{const grin=ex==='win'||ex==='smug',x0=-tw*.14,x1=tw*.75,top=mY-tw*(grin?.1:.13),bot=mY+tw*(grin?.15:.14);
-    c.fillStyle='#fff';c.beginPath();c.moveTo(x0,top+tw*(grin?.1:.06));c.quadraticCurveTo(tw*.25,top-tw*.06,x1,top-(grin?tw*.08:tw*.02));c.lineTo(x1,bot);c.quadraticCurveTo(tw*.25,bot+tw*(grin?.1:.06),x0,bot-(grin?tw*.12:tw*.07));c.closePath();c.fill();c.stroke();
-    c.lineWidth=ol*.7;c.beginPath();c.moveTo(x0+tw*.03,mY+tw*.0);c.quadraticCurveTo(tw*.25,mY+tw*.03,x1,mY);for(let i=1;i<5;i++){const x=x0+i*tw*.18,dy=Math.sin(i/5*PI)*tw*.04;c.moveTo(x,top+tw*.0-dy);c.lineTo(x+tw*.015,bot+dy*.6);}c.stroke();
+  else{const grin=ex==='win'||ex==='smug',x0=-tw*.3,x1=tw*.42,top=mY-tw*(grin?.1:.13),bot=mY+tw*(grin?.15:.14);
+    c.fillStyle='#fff';c.beginPath();c.moveTo(x0,top+tw*(grin?.1:.06));c.quadraticCurveTo(tw*.06,top-tw*.06,x1,top-(grin?tw*.08:tw*.02));c.lineTo(x1,bot);c.quadraticCurveTo(tw*.06,bot+tw*(grin?.1:.06),x0,bot-(grin?tw*.12:tw*.07));c.closePath();c.fill();c.stroke();
+    c.lineWidth=ol*.7;c.beginPath();c.moveTo(x0+tw*.03,mY+tw*.0);c.quadraticCurveTo(tw*.06,mY+tw*.03,x1,mY);for(let i=1;i<5;i++){const x=x0+i*tw*.145,dy=Math.sin(i/5*PI)*tw*.04;c.moveTo(x,top+tw*.0-dy);c.lineTo(x+tw*.015,bot+dy*.6);}c.stroke();
     // the strain lines at the corner of the mouth
     if(!grin){c.lineWidth=ol*.8;c.beginPath();c.moveTo(x0-tw*.04,top-tw*.06);c.quadraticCurveTo(x0-tw*.12,mY,x0-tw*.04,bot+tw*.06);c.moveTo(x0-tw*.12,top-tw*.02);c.lineTo(x0-tw*.17,top-tw*.09);c.moveTo(x0-tw*.12,bot+tw*.02);c.lineTo(x0-tw*.17,bot+tw*.09);c.stroke();}}
   // ---- extras

@@ -13,7 +13,7 @@ function mkThumb(i,look,ai){return{i,s:i===0?1:-1,look:skinned(look),hp:HP,st:'r
 // ---------- geometry ----------
 const VIEWFLIP=()=>!!G.netGuest;                       // the online guest sees itself on the left
 const vSide=i=>VIEWFLIP()?1-i:i;
-const LUNGE=.68;
+const LUNGE=.6;
 function pts(T,view){const L=LY.L,{P,D,TW}=thumbDims(L),side=view?vSide(T.i):T.i,s=side===0?1:-1,px=LY.px[side]+s*(T.lunge||0)*LUNGE*L,py=LY.py;
   const pl=P*T.sq*(T.sp||1),dl=D*T.sq*(T.sd||1),d1x=s*Math.sin(T.a1),d1y=-Math.cos(T.a1),jx=px+d1x*pl,jy=py+d1y*pl,a=T.a1+T.a2,d2x=s*Math.sin(a),d2y=-Math.cos(a);
   const tl=dl-TW*.5,tx=jx+d2x*tl,ty=jy+d2y*tl;
@@ -22,18 +22,19 @@ function segDist(x,y,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy,u=l?clam
 // ---- the slam: the thumb rears back, then arches over and brings its head DOWN onto the rival's head ----
 // It aims where the rival's head is when the slam starts, so leaning away at the right moment makes it miss.
 function rootAt(T,lg){const L=LY.L,s=T.i===0?1:-1;return[LY.px[T.i]+s*lg*LUNGE*L,LY.py];}
-function reachOf(T){const{P,D}=thumbDims(LY.L);return(P+D)*1.2*(1+.25*clamp(T.windA!=null?T.windA:T.a1,0,1))*(T.reach||1);}
-function aimAt(V){const p=pts(V);return[p.tx,p.ty-thumbDims(LY.L).TW*.42];}
+function reachOf(T){const{P,D}=thumbDims(LY.L);return(P+D)*1.25*(1+.15*clamp(T.windA!=null?T.windA:T.a1,0,1))*(T.reach||1);}
+function aimAt(V){const p=pts(V);return[p.tx,p.ty-thumbDims(LY.L).TW*.3];}
 // two-link pose whose tip centre lands on `aim`, coming from above
 function ikPose(T,aim){const L=LY.L,{P,D,TW}=thumbDims(L),s=T.i===0?1:-1,K=rootAt(T,1),sq=1.05;
   let dx=(aim[0]-K[0])*s,dy=aim[1]-K[1];const dist=Math.hypot(dx,dy),R=reachOf(T);if(dist>R){dx*=R/dist;dy*=R/dist;}
   // the knuckle rides high and a little behind the target, so the head comes down on it
-  const jx=dx-L*.16,jy=dy-L*.34,a1=Math.atan2(jx,-jy),pl=Math.hypot(jx,jy),ex=dx-jx,ey=dy-jy,a=Math.atan2(ex,-ey),dl=Math.hypot(ex,ey)+TW*.5;
-  return{a1,a2:a-a1,sp:clamp(pl/(P*sq),.8,2.6),sd:clamp(dl/(D*sq),.8,1.5),sq,miss:dist>R};}
+  const jx=dx-L*.1,jy=dy-L*.22,a1=Math.atan2(jx,-jy),pl=Math.hypot(jx,jy),ex=dx-jx,ey=dy-jy,a=Math.atan2(ex,-ey),dl=Math.hypot(ex,ey)+TW*.5;
+  return{a1,a2:a-a1,sp:clamp(pl/(P*sq),.8,3.4),sd:clamp(dl/(D*sq),.8,2.4),sq,miss:dist>R};}
 // would a slam from here reach the victim? (0 = yes; otherwise how far short)
 function contact(att,vic,pose){if(pose){const K=rootAt(att,1),h=aimAt(vic);return Math.max(0,Math.hypot(h[0]-K[0],h[1]-K[1])-reachOf(att));}
   const A=pts(att),V=pts(vic);let m=1e9;
-  for(let k=.35;k<=1.001;k+=.13){const x=lerp(A.jx,A.tx,k),y=lerp(A.jy,A.ty,k);m=Math.min(m,segDist(x,y,V.bx,V.by,V.jx,V.jy),segDist(x,y,V.jx,V.jy,V.tx,V.ty));}
+  // heads meet: the slamming head against the rival's head and upper thumb
+  for(let k=.75;k<=1.001;k+=.125){const x=lerp(A.jx,A.tx,k),y=lerp(A.jy,A.ty,k);m=Math.min(m,segDist(x,y,lerp(V.jx,V.tx,.4),lerp(V.jy,V.ty,.4),V.tx,V.ty));}
   const tipD=Math.hypot(A.tx-V.tx,A.ty-V.ty);return Math.min(m,tipD);}
 const HIT_R=()=>LY.L*.2;
 
@@ -85,7 +86,7 @@ function stepThumb(T,O,dt){T.stT+=dt;T.cd=Math.max(0,T.cd-dt);T.hurt=Math.max(0,
   let ta1=T.a1,ta2=.08,tsq=1,tsp=1,tsd=1,k=.00055,dmp=.045;const u=T.stT;
   switch(T.st){
   case'ready':{if(!T.hold&&!T.ai&&!(G.online&&T.i===1))T.tgt=lerp(T.tgt,.12,1-Math.pow(.9985,dt));
-    ta1=T.tgt-.06+Math.sin(G.t*.0042+T.i*2)*.05;ta2=.3+Math.sin(G.t*.006+T.i)*.05;tsq=1+Math.sin(G.t*.008+T.i*3)*.02;
+    ta1=T.tgt+.06+Math.sin(G.t*.0042+T.i*2)*.05;ta2=.22+.7*Math.min(0,T.tgt)+Math.sin(G.t*.006+T.i)*.05;tsq=1+Math.sin(G.t*.0075+T.i*3)*.035;
     if(T.expr!=='idle'&&T.exprT>(T.expr==='smug'?900:500))T.expr='idle';
     if(O.st==='wind'&&contact(O,T,true)<HIT_R()*1.4)T.expr='scared';break;}
   case'wind':ta1=T.windA-.38;ta2=-.28;tsq=1.1;k=.0018;

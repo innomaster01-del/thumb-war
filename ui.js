@@ -13,9 +13,9 @@ document.addEventListener('pointerdown',e=>{initAudio();if(e.target.closest('.bt
 let menuRiv=0,menuSwap=0,menuPoke=0;
 function menuShow(){STACK.length=0;STACK.push('menu');const s=PROF.stats;$('mRec').textContent=s.w+s.l?`${s.w} wins · ${s.l} losses`:'';
   if(!PROF.name){setTimeout(()=>{if(!PROF.name){go('settings');toast('Pick a name first!');}},400);}}
-window.drawMenuScene=(c,now)=>{const lay={L:Math.min(H*.6,W*.3),cx:W/2,py:H*.72,px:[W*.2,W*.8]};
+window.drawMenuScene=(c,now)=>{const lay={L:Math.min(H*.56,W*.28),cx:W/2,py:H*.76,px:[W*.2,W*.8]};
   if(now>menuSwap){menuSwap=now+4200;menuRiv=(menuRiv+1)%RIVALS.length;}
-  const r=RIVALS[menuRiv],mk=(look,ph,ex)=>({a1:-.12+Math.sin(now*.0021+ph)*.07,a2:.34+Math.sin(now*.003+ph)*.04,sq:1+Math.sin(now*.004+ph)*.015,look:skinned(look),expr:ex,blink:(now+ph*900)%3600<110,st:'ready'});
+  const r=RIVALS[menuRiv],mk=(look,ph,ex)=>({a1:.05+Math.sin(now*.0021+ph)*.07,a2:.24+Math.sin(now*.003+ph)*.04,sq:1+Math.sin(now*.004+ph)*.015,look:skinned(look),expr:ex,blink:(now+ph*900)%3600<110,st:'ready'});
   drawArena(c,r.arena,now);drawHands(c,mk(PROF.look,0,now<menuPoke?'hurt':'angry'),mk(r.look,2,'angry'),now,lay);};
 cv.addEventListener('pointerdown',e=>{if(!$('menu').classList.contains('hide')&&e.clientX<W*.35){menuPoke=performance.now()+600;sfx('bonk');buzz(15);}});
 $('bCareer').onclick=()=>go('career');$('bQuick').onclick=()=>go('quick');$('bLocker').onclick=()=>go('locker');$('bSet').onclick=()=>go('settings');
